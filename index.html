@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Compare NSUT branch results, explore class and semester rankings, and find student reports.">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <title>NSUT Pulse · Results dashboard</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="pulse.svg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235fe1c5'/%3E%3Cpath stroke='%23102b3e' stroke-width='3' fill='none' d='M5 21h7l4-13 7 24 5-15 3 4h4'/%3E%3C/svg%3E">
 </head>
 <body>
   <header>
@@ -32,23 +33,17 @@
       </div>
     </div>
     <div id="cards"></div>
-    <div class="flex access" id="access" hidden>
+    <div class="flex access" id="access">
       <div>
-        <h2>Student results</h2>
-        <p class="hint">View names and semester grades on ResultHub, or find a report by roll number.</p>
+        <h2 id="accessTitle">Private student roster</h2>
+        <p class="hint" id="accessHint">Open a class file once to see names, roll numbers and grades in each branch.</p>
       </div>
       <div class="tools">
-        <button class="primary" id="showList">View named list</button>
-        <button id="find">Find by roll no.</button>
+        <button class="primary" id="showList"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span id="importLabel">Open roster</span></button>
+        <button id="find" hidden>Find by roll no.</button>
+        <button id="clear" hidden>Clear roster</button>
       </div>
     </div>
-    <section id="distribution" hidden>
-      <div class="section-head flex">
-        <h2>Score distribution</h2>
-        <span class="hint" id="chartLabel"></span>
-      </div>
-      <div id="chart"></div>
-    </section>
     <section>
       <div class="section-head flex">
         <div>
@@ -57,7 +52,7 @@
         </div>
         <div class="tools">
           <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
-            <input type="search" placeholder="Search branch" aria-label="Search branch" id="query">
+            <input type="search" placeholder="Search branch" aria-label="Search branch" id="query" autocomplete="off" spellcheck="false">
           </label>
           <button id="csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button>
         </div>
@@ -73,26 +68,45 @@
       <div class="note" id="privacy" hidden>Only students with a score are ranked here. The <a id="named" target="_blank" rel="noopener">class rank list ↗</a> may include additional students in <b id="code"></b> who are awaiting grades.</div>
       <details>
         <summary>How are scores and ranks calculated?</summary>
-        <p>Figures come from ResultHub Delhi’s NSUT rank lists. The cards summarize the selected class or branch. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
+        <p>Public figures come from ResultHub Delhi’s NSUT rank lists. In private mode the selected class uses only grades in the opened file. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
         <p>Each ranking uses the selected semester’s SGPA or the published cumulative CGPA. Equal scores share a rank. The next rank counts everyone above it. Percentile shows the share of students with the same or a lower score. The final chart interval includes 10.</p>
         <p>Missing, withheld and malformed scores are excluded, as are records with no numeric semester grades. Reported zeros count. Summary cards round to two decimals. Grades are grouped independently for each result type. This independent dashboard is for reference only.</p>
       </details>
     </section>
+    <section id="distribution" hidden>
+      <div class="section-head flex">
+        <h2>Score distribution</h2>
+        <span class="hint" id="chartLabel"></span>
+      </div>
+      <div id="chart"></div>
+    </section>
   </main>
   <footer class="wrap flex">
     <span>Built by <b>Aryan Sahu</b></span>
-    <span>Updated <time id="updated"></time> · Data from <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
+    <span>Public data updated <time id="updated"></time> · <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
   </footer>
   <dialog id="viewer" aria-labelledby="viewerTitle">
     <div class="flex">
-      <h2 id="viewerTitle">ResultHub Delhi</h2>
-      <div class="tools">
-        <a id="external" target="_blank" rel="noopener">Open in new tab ↗</a>
-        <button id="dismiss" aria-label="Close class list">×</button>
-      </div>
+      <h2 id="viewerTitle">Open a private roster</h2>
+      <button id="dismiss" aria-label="Close">×</button>
     </div>
-    <p id="instructions"></p>
-    <iframe title="ResultHub Delhi NSUT class rank list" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    <p>Choose a class file you’re allowed to use. It stays in this tab and clears on reload or close.</p>
+    <label id="choose">Choose CSV, TSV or saved HTML
+      <input type="file" id="file" accept=".csv,.tsv,.html,.htm" autocomplete="off">
+    </label>
+    <p id="issue" role="alert"></p>
+    <h3>Using a saved class page</h3>
+    <p>Open the <a id="external" target="_blank" rel="noopener">class list ↗</a> on a computer. Leave it on Cumulative and save the page with Ctrl+S or ⌘S. Select “Webpage, HTML only”, then open the saved file above.</p>
+    <h3>Using a spreadsheet</h3>
+    <p>Save as CSV with Name, Roll No, Branch and CGPA or semester columns. <span id="defaultYear"></span> <a href="roster-template.csv" download>Download template</a></p>
+    <small>Opening a new file replaces the current roster. Files saved on your device remain there until you remove them.</small>
+  </dialog>
+  <dialog id="profile" aria-labelledby="personName">
+    <button id="closeProfile" aria-label="Close">×</button>
+    <h2 id="personName"></h2>
+    <p id="personInfo"></p>
+    <dl id="grades"></dl>
+    <small>Private roster · This tab only</small>
   </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle">
     <button id="close" aria-label="Close">×</button>
@@ -107,6 +121,7 @@
     <small>NSUT Pulse does not store your roll number.</small>
   </dialog>
   <script src="stats.js"></script>
+  <script src="roster.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -88,21 +88,56 @@ dialog p{color:var(--muted);margin-bottom:16px}
 dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 .access{margin-top:22px;padding:18px 22px;background:#e5f4f1;border:1px solid #cbe6df;border-radius:16px}
 .access h2{font-size:18px}
-#viewer{width:min(1220px,96vw);height:94vh;height:94dvh;padding:16px;overflow:hidden}
-#viewer[open]{display:flex;flex-direction:column}
-#viewer p{margin:8px 0 12px;font-size:14px}
-#viewer iframe{width:100%;flex:1;min-height:0;border:none;border-radius:10px}
-#dismiss{font-size:24px;padding:2px 12px}
+#viewer{width:min(520px,94vw);padding:24px}
+#viewer p{margin:8px 0 14px;font-size:14px}
+#viewer h3{font-size:16px;margin:18px 0 0}
+#viewer #issue{color:#a83820;font-weight:600}
+#choose{display:block;padding:16px;background:#ecfaf6;border:1px dashed #58aa9e;border-radius:10px;color:#184942}
+#file{padding:0;background:none;border:0;min-height:0;cursor:pointer}
+#file::file-selector-button{background:#006f64;color:white;border:0;border-radius:7px;padding:9px 12px;margin-right:12px;cursor:pointer}
+#dismiss,#closeProfile{font-size:24px;padding:2px 12px}
+#closeProfile{float:right}
+#personName,#personInfo{overflow-wrap:anywhere}
+#grades{display:grid;grid-template-columns:1fr auto}
+#grades>*{margin:0;padding:9px 0;border-top:1px solid var(--border)}
+#grades dd{color:var(--teal);font-weight:700}
+.people td,.people th{width:auto;text-align:right}
+.people td:first-child,.people th:first-child,.people td:nth-child(2),.people th:nth-child(2),.people td:nth-child(3),.people th:nth-child(3){text-align:left}
+.people tr[data-person]{cursor:pointer}
+.people td button{padding:0;min-height:28px;text-align:left;background:none;border:none;color:#122e48;overflow-wrap:anywhere}
+.people td button:hover{color:var(--teal);text-decoration:underline}
+.people td small{display:none}
+.duplicate{color:#934b19;display:block;font-size:12px}
+.people td:nth-child(3){color:var(--muted);overflow-wrap:anywhere}
+.people td:nth-child(2){max-width:320px}
+.people td[colspan]{display:table-cell}
+main:has(.people) .search input{width:240px}
 @media(max-width:960px){
  #cards{grid-template-columns:1fr 1fr;gap:12px}
  td,th{padding:13px 12px}
  td:last-child,th:last-child{width:26%}
 }
 @media(max-width:700px){
+ main:has(.people) #back{margin-top:10px}
+ main:has(.people) .eyebrow{display:none}
+ main:has(.people) .title{margin:3px 0 10px;gap:8px}
+ main:has(.people) .access,main:has(.people) section{margin-top:12px}
+ main:has(.people) article{padding:9px 12px}
+ main:has(.people) article b{margin-top:2px;font-size:22px}
+ main:has(.people) .section-head{gap:8px;padding:12px}
+ main:has(.people) .access{padding:10px 12px;gap:8px}
+ main:has(.people) .access button{min-height:36px}
  .access{padding:14px}.access .tools{width:100%}.access button{flex:1;padding:8px 3px}
- #viewer{padding:10px}#viewer h2{font-size:16px}#viewer .flex{gap:6px}
- #viewer a{font-size:12px}#viewer .tools{margin-left:auto}
+ #viewer{padding:16px}#viewer h2{font-size:18px}#viewer .flex{gap:6px}
  #viewer p{font-size:13px}
+ .access button{white-space:nowrap}
+ main:has(.people) .search input{width:100%}
+ .people tr>*:nth-child(3),.people tr>*:nth-child(5){display:none}
+ .people td small{display:block;font-size:12px;font-weight:400;overflow-wrap:anywhere}
+ .people tr td,.people tr th{padding:11px 9px}
+ .people td:nth-child(2){max-width:42vw}
+ .people td button{min-height:22px;line-height:1.35}
+ .people td:first-child,.people th:first-child{width:20%}
  .source,td:last-child,th:last-child{display:none}
  nav{height:64px}.brand{font-size:18px}.brand img{width:30px;margin-right:3px}
  .title{margin:24px 0 18px}.eyebrow{font-size:10px;letter-spacing:.75px}

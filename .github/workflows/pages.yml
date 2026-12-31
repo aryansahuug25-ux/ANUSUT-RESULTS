@@ -35,10 +35,12 @@ jobs:
       - name: Verify all rankings and prepare public files
         run: |
           node --check app.js
+          node --check roster.js
+          node test-roster.cjs
           node --check stats.js
           node validate.mjs
           mkdir dist
-          cp index.html style.css pulse.svg stats.js app.js dist/
+          cp index.html style.css pulse.svg stats.js app.js roster.js roster-template.csv dist/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
