@@ -15,6 +15,7 @@ let context
 async function launch(){
   context=await chromium.launchPersistentContext(dir,{channel:'chrome',headless:true,viewport:{width:375,height:820}})
   context.setDefaultTimeout(8000)
+  await context.route('https://www.resulthubnsut.com/**',r=>r.fulfill({contentType:'text/html',body:'Public leaderboard'}))
   context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
   return context.newPage()
 }
@@ -36,6 +37,7 @@ async function save(p,data){
     let p=await launch()
     await p.goto(base+'#2029/cgpa/MAC')
     await ready(p)
+    await p.frameLocator('#embed iframe').getByText('Public leaderboard').waitFor()
     const requests=[]
     p.on('request',r=>requests.push(r.url()))
     await save(p,[files(2028,'IT','Sample Other'),files(2029,'MAC','Sample Math')])

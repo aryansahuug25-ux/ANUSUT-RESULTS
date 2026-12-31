@@ -37,11 +37,13 @@ jobs:
           node --check app.js
           node --check roster.js
           node --check storage.js
+          node --check leaderboard.js
+          node test-leaderboard.cjs
           node test-roster.cjs
           node --check stats.js
           node validate.mjs
           mkdir dist
-          cp index.html style.css pulse.svg stats.js app.js roster.js storage.js roster-template.csv dist/
+          cp index.html style.css pulse.svg stats.js app.js roster.js storage.js leaderboard.js roster-template.csv dist/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

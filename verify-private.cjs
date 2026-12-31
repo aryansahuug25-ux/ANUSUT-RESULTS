@@ -57,6 +57,8 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('[data-branch="EE"] a')
     await p.waitForSelector('tr[data-person]')
     assert((await p.innerText('tbody')).includes('DEMO007'))
+    await p.click('#back')
+    await p.waitForSelector('[data-branch]')
     await p.click('#clear')
     assert(!await p.evaluate(()=>document.body.textContent.includes('DEMO007')))
     await openFile(csv)

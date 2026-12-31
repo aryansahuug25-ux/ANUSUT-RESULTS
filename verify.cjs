@@ -5,6 +5,8 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
   const browser=await chromium.launch({channel:'chrome'})
   try{
     const p=await browser.newPage({viewport:{width:1280,height:840}})
+    // Keep the general UI tests independent of the external service.
+    await p.route('https://www.resulthubnsut.com/**',r=>r.fulfill({contentType:'text/html',body:'Live results test'}))
     p.setDefaultTimeout(7000)
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))

@@ -88,6 +88,21 @@ dialog p{color:var(--muted);margin-bottom:16px}
 dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 .access{margin-top:22px;padding:18px 22px;background:#e5f4f1;border:1px solid #cbe6df;border-radius:16px}
 .access h2{font-size:18px}
+.access.optional{background:transparent;border:0;padding:4px 0 0}
+.access.optional h2{font-size:15px;color:var(--muted)}
+.access.optional #showList{color:var(--teal);background:white;border:1px solid var(--border)}
+#live{margin-top:0}
+.liveHead{padding:15px 20px;border-bottom:1px solid var(--border)}
+#liveTitle:before{content:'';display:inline-block;width:9px;height:9px;background:#079779;box-shadow:0 0 0 4px #def8ed;border-radius:50%;margin:0 12px 3px 4px}
+#fullList{background:var(--teal);color:white;padding:11px 14px;font-size:14px;text-decoration:none;font-weight:600;border-radius:9px}
+#fullList:hover{background:#08584f}
+#embed iframe{display:block;width:100%;height:clamp(710px,90vh,1100px);border:0;background:white}
+#summaryIntro{margin:28px 0 16px;scroll-margin-top:18px}
+#summaryTitle{outline:none}
+main:has(#live:not([hidden])) #back{margin-top:14px}
+main:has(#live:not([hidden])) .title{margin:4px 0 16px}
+main:has(#live:not([hidden])) .eyebrow{display:none}
+main:has(#live:not([hidden])) h1{font-size:32px}
 #viewer{width:min(520px,94vw);padding:24px}
 #viewer p{margin:8px 0 14px;font-size:14px}
 #viewer h3{font-size:16px;margin:18px 0 0}
@@ -121,6 +136,15 @@ main:has(.people) .search input{width:240px}
  td:last-child,th:last-child{width:26%}
 }
 @media(max-width:700px){
+ .liveHead{padding:12px;gap:9px}
+ .liveHead>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}
+ .liveHead h2{font-size:18px}
+ .liveHead .tools{width:100%}
+ .liveHead .tools>*{flex:1;font-size:13px;text-align:center}
+ main:has(#live:not([hidden])) .title{gap:9px}
+ main:has(#live:not([hidden])) #back{margin-top:9px}
+ main:has(#live:not([hidden])) h1{font-size:26px;margin-top:0}
+ #embed iframe{height:84dvh;min-height:640px}
  main:has(.people) #back{margin-top:10px}
  main:has(.people) .eyebrow{display:none}
  main:has(.people) .title{margin:3px 0 10px;gap:8px}

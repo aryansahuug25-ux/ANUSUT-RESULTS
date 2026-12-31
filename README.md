@@ -4,9 +4,15 @@
 
 The dashboard covers NSUT graduating classes 2026–2029. Select a class, result type and branch to view the distribution and score rankings. Branch links include the class and term. Ties share a competition rank. The percentile includes everyone at or below the selected score.
 
-The published files contain independent score frequencies for each branch and term. Each ranking expands those counts into one row per score occurrence. No names, roll numbers or linked transcripts are published. In public mode, Find student opens the individual report on [ResultHub Delhi](https://www.resulthubdtu.com/Results) using the class and roll number entered by the visitor.
+## Live student results
 
-## Private roster
+Choose a public branch to open [ResultHub NSUT](https://www.resulthubnsut.com/result) inside the dashboard. No roster is needed. The browser loads the provider’s page with the college, admission year and branch selected. Use **Open full list** if your browser blocks embedded pages. NSUT Pulse does not download a roster to the repository, store the live results or read student details from the frame.
+
+The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
+
+The statistics selector changes the summary cards and score rankings. Those figures come from a separate [ResultHub Delhi](https://www.resulthubdtu.com/Results) snapshot. The two sources can differ in coverage, timing and student counts. Find student opens an individual ResultHub Delhi report for the entered roll number.
+
+## Optional private roster
 
 Choose **Open roster → Choose files & remember** on your personal device. Select one or more authorized class files in CSV, TSV or ResultHub Delhi NSUT format (Webpage, HTML only). The app reads the files locally as text. It does not run saved scripts or upload the roster. The next time you open a branch in that browser profile, names, roll numbers and grades load automatically.
 
@@ -16,7 +22,7 @@ The browser stores normalized grades and identifiers in IndexedDB using AES-GCM.
 
 Use [the CSV header](roster-template.csv) with a row per student. Year is the graduating class and defaults to the current selection if omitted. Supply Branch, Name, Roll No and at least one grade column. Grades are on a 0–10 scale. Leave missing values blank. The CSV reader rejects duplicate roll numbers within a class. Saved pages can contain repeated roll numbers, which remain separate and are flagged.
 
-The selected class uses only its imported grades. Select a branch, search by name or roll number, and select any student to see all available grades. Missing scores have no rank. Other classes still use public data. Sharing a branch URL shares only the class, term and branch.
+An imported class uses only its own grades and disables the external leaderboard for that class. Select a branch, search by name or roll number, and select any student to see all available grades. Missing scores have no rank. Other classes still use public data. Sharing a branch URL shares only the class, term and branch.
 
 ## Publishing
 
@@ -32,12 +38,14 @@ Open index.html directly. The checked-in snapshot works offline. Run the followi
 node refresh.mjs
 node validate.mjs
 node test-roster.cjs
+node test-leaderboard.cjs
 npm install --no-save --ignore-scripts playwright-core
 node verify.cjs
 node verify-private.cjs
 node verify-remember.cjs
+node verify-live.cjs
 ```
 
-All browser tests accept the published site URL as their first argument. They use a simulated lookup and synthetic student records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal.
+All browser tests accept the published site URL as their first argument. The dashboard and private tests use a simulated lookup and synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test checks filters and field presence on two real ResultHub NSUT pages without recording student data.
 
-Built by Aryan Sahu. Independent project, unaffiliated with the university or ResultHub Delhi.
+Built by Aryan Sahu. Independent project, unaffiliated with the university or the two results providers.

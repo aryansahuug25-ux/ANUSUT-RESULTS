@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Compare NSUT branch results, explore class and semester rankings, and find student reports.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src https://www.resulthubnsut.com; form-action 'none'; base-uri 'none'">
   <title>NSUT Pulse · Results dashboard</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235fe1c5'/%3E%3Cpath stroke='%23102b3e' stroke-width='3' fill='none' d='M5 21h7l4-13 7 24 5-15 3 4h4'/%3E%3C/svg%3E">
@@ -29,8 +29,25 @@
       </div>
       <div class="tools">
         <label>Graduating class<select id="year"></select></label>
-        <label>Result type<select id="term"></select></label>
+        <label><span id="termLabel">Result type</span><select id="term"></select></label>
       </div>
+    </div>
+    <section id="live" aria-labelledby="liveTitle" hidden>
+      <div class="flex liveHead">
+        <div>
+          <h2 id="liveTitle">Student results</h2>
+          <p id="liveHint" class="hint"></p>
+        </div>
+        <div class="tools">
+          <button id="jump">Statistics ↓</button>
+          <a id="fullList" target="_blank" rel="noopener noreferrer">Open full list ↗</a>
+        </div>
+      </div>
+      <div id="embed"></div>
+    </section>
+    <div id="summaryIntro" class="flex" hidden>
+      <h2 id="summaryTitle" tabindex="-1">Branch statistics</h2>
+      <p class="hint">ResultHub Delhi snapshot · Counts may differ from the live list</p>
     </div>
     <div id="cards"></div>
     <div class="flex access" id="access">
@@ -45,7 +62,7 @@
         <button id="clear" hidden>Clear roster</button>
       </div>
     </div>
-    <section>
+    <section id="scores">
       <div class="section-head flex">
         <div>
           <h2><span id="heading">Branch comparison</span> <small id="count" aria-live="polite"></small></h2>
@@ -69,7 +86,8 @@
       <div class="note" id="privacy" hidden>Only students with a score are ranked here. The <a id="named" target="_blank" rel="noopener">class rank list ↗</a> may include additional students in <b id="code"></b> who are awaiting grades.</div>
       <details>
         <summary>How are scores and ranks calculated?</summary>
-        <p>Public figures come from ResultHub Delhi’s NSUT rank lists. In private mode the selected class uses only grades in the opened file. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
+        <p>Live student results open on ResultHub NSUT with the admission year and branch selected. The summary cards, score rankings and charts use a separate ResultHub Delhi snapshot. The two sources can cover different students or semesters. Check your university marksheet for official grades.</p>
+        <p>Private mode uses the selected file for that class. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
         <p>Each ranking uses the selected semester’s SGPA or the published cumulative CGPA. Equal scores share a rank. The next rank counts everyone above it. Percentile shows the share of students with the same or a lower score. The final chart interval includes 10.</p>
         <p>Missing, withheld and malformed scores are excluded, as are records with no numeric semester grades. Reported zeros count. Summary cards round to two decimals. Grades are grouped independently for each result type. This independent dashboard is for reference only.</p>
       </details>
@@ -84,7 +102,7 @@
   </main>
   <footer class="wrap flex">
     <span>Built by <b>Aryan Sahu</b></span>
-    <span>Public data updated <time id="updated"></time> · <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
+    <span>Statistics updated <time id="updated"></time> · <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
   </footer>
   <dialog id="viewer" aria-labelledby="viewerTitle">
     <div class="flex">
@@ -129,6 +147,7 @@
   <script src="stats.js"></script>
   <script src="roster.js"></script>
   <script src="storage.js"></script>
+  <script src="leaderboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
