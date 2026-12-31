@@ -6,11 +6,13 @@ The dashboard covers NSUT graduating classes 2026–2029. Select a class, result
 
 ## Live student results
 
-Choose a public branch to open [ResultHub NSUT](https://www.resulthubnsut.com/result) inside the dashboard. No roster is needed. The browser loads the provider’s page with the college, admission year and branch selected. Use **Open full list** if your browser blocks embedded pages. NSUT Pulse does not download a roster to the repository, store the live results or read student details from the frame.
+Choose a public branch to see a native NSUT Pulse table with names, roll numbers, CGPA and semester results. Select a name to view available semester grades. No roster or embedded website is required.
+
+The browser requests one page at a time from [ResultHub NSUT](https://www.resulthubnsut.com/result) using the admission year and branch code. Submitted searches go to that provider. Only the current page is held in memory, with no background roster download, student export or copies in the repository. ResultHub NSUT controls availability, ranks, percentiles, caching and grade updates.
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
-The statistics selector changes the summary cards and score rankings. Those figures come from a separate [ResultHub Delhi](https://www.resulthubdtu.com/Results) snapshot. The two sources can differ in coverage, timing and student counts. Find student opens an individual ResultHub Delhi report for the entered roll number.
+The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. The cards and analysis use a separate [ResultHub Delhi](https://www.resulthubdtu.com/Results) snapshot. The two sources can differ in coverage, timing and student counts. On a branch page, Find student focuses the live search. On the overview it opens the individual report lookup.
 
 ## Optional private roster
 
@@ -26,7 +28,7 @@ An imported class uses only its own grades and disables the external leaderboard
 
 ## Publishing
 
-GitHub Actions refreshes the public data on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. To use the repository snapshot during a source outage, select the snapshot checkbox. The workflow publishes the dashboard, the empty roster template and public score frequencies. Scheduled refreshes do not commit data to main or update private rosters.
+GitHub Actions refreshes the public summary statistics on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. To use the repository snapshot during a source outage, select the snapshot checkbox. The workflow publishes the dashboard, the empty roster template and public score frequencies. Scheduled refreshes do not commit data to main or update private rosters.
 
 The build checks the public class pages, rejects unexpected formats or drops in coverage, and validates all counts, ranges and medians. A failed build leaves the previous deployment in place. Review the workflow log if the date on the dashboard stops advancing. The source's missing value marker, withheld grades and malformed entries are ignored. Numeric zero grades count.
 

@@ -51,7 +51,8 @@ section{margin-top:22px;overflow:hidden}
 h2{font-size:21px;letter-spacing:-.65px}
 small,.hint,footer,details,.note,#pager{color:var(--muted);font-size:14px}
 .hint{margin-top:3px}
-#count{background:#edf3f6;display:inline-block;padding:2px 8px;border-radius:8px;margin-left:5px;letter-spacing:0;vertical-align:2px}
+#count,#liveCount{background:#edf3f6;display:inline-block;padding:2px 8px;border-radius:8px;margin-left:5px;letter-spacing:0;vertical-align:2px}
+#liveCount:empty{display:none}
 table{width:100%;border-collapse:collapse;text-align:right}
 td,th{padding:14px 22px;border-top:1px solid #eaf0f3}
 th{background:#f6f9fb;color:#506679;font-size:13px;white-space:nowrap}
@@ -91,14 +92,28 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 .access.optional{background:transparent;border:0;padding:4px 0 0}
 .access.optional h2{font-size:15px;color:var(--muted)}
 .access.optional #showList{color:var(--teal);background:white;border:1px solid var(--border)}
-#live{margin-top:0}
-.liveHead{padding:15px 20px;border-bottom:1px solid var(--border)}
-#liveTitle:before{content:'';display:inline-block;width:9px;height:9px;background:#079779;box-shadow:0 0 0 4px #def8ed;border-radius:50%;margin:0 12px 3px 4px}
-#fullList{background:var(--teal);color:white;padding:11px 14px;font-size:14px;text-decoration:none;font-weight:600;border-radius:9px}
-#fullList:hover{background:#08584f}
-#embed iframe{display:block;width:100%;height:clamp(710px,90vh,1100px);border:0;background:white}
-#summaryIntro{margin:28px 0 16px;scroll-margin-top:18px}
-#summaryTitle{outline:none}
+#live{margin-top:0;scroll-margin-top:16px}
+.liveHead{padding:20px 22px}
+#liveTitle:has(#liveCount:not(:empty)):before{content:'';display:inline-block;width:9px;height:9px;background:#079779;box-shadow:0 0 0 4px #def8ed;border-radius:50%;margin:0 12px 3px 4px}
+#summaryIntro{margin:22px 0 14px;gap:10px}
+.switch{display:flex;background:#e4ebf1;padding:4px;border-radius:12px}
+.switch button{border:0;background:none;color:var(--muted);min-height:36px;padding:7px 16px}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #152c4c17;color:var(--teal)}
+#liveQuery{width:220px}
+#liveSearch{gap:7px}
+#liveNotice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:150px;padding:22px;line-height:1.6;color:var(--muted);border-top:1px solid var(--border)}
+#livePager{padding:16px 22px;border-top:1px solid var(--border)}
+#liveTable :is(th,td){width:auto;text-align:right;padding:14px 20px}
+#liveTable :is(th,td):nth-child(-n+3){text-align:left}
+#liveTable tr td:nth-child(2){max-width:300px;overflow-wrap:anywhere}
+#liveTable tbody tr{cursor:pointer}
+#liveTable tbody td:first-child{color:#576d82}
+#liveTable td button{font-weight:650;min-height:25px;text-align:left;background:none;padding:0;border:0;overflow-wrap:anywhere;display:inline;line-height:1.4}
+#liveTable td button:hover{color:var(--teal);text-decoration:underline}
+#liveTable td:nth-child(2) small{display:none}
+#liveTable td:nth-child(3){color:var(--muted);font-size:14px}
+#liveTable td:nth-child(5) small{display:inline-block;margin-left:7px;font-size:11px;border-radius:4px;padding:2px 5px;background:#edf3f6}
+#live .note{padding:12px 22px;font-size:13px}
 main:has(#live:not([hidden])) #back{margin-top:14px}
 main:has(#live:not([hidden])) .title{margin:4px 0 16px}
 main:has(#live:not([hidden])) .eyebrow{display:none}
@@ -131,20 +146,37 @@ main:has(#live:not([hidden])) h1{font-size:32px}
 .people td[colspan]{display:table-cell}
 main:has(.people) .search input{width:240px}
 @media(max-width:960px){
+ #liveTable :is(td,th){padding:12px 9px}
+ #liveTable tr>*:nth-child(6){display:none}
+ #summaryIntro small{font-size:12px}
  #cards{grid-template-columns:1fr 1fr;gap:12px}
  td,th{padding:13px 12px}
  td:last-child,th:last-child{width:26%}
 }
 @media(max-width:700px){
  .liveHead{padding:12px;gap:9px}
- .liveHead>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}
  .liveHead h2{font-size:18px}
  .liveHead .tools{width:100%}
- .liveHead .tools>*{flex:1;font-size:13px;text-align:center}
+ #liveSearch input{flex:1;min-width:0;width:0;font-size:14px}
+ #summaryIntro{margin:12px 0;gap:7px}
+ #summaryIntro .switch{width:100%}
+ .switch button{padding:6px 4px;flex:1;min-height:32px}
+ #liveTable tr>*:nth-child(3){display:none}
+ #liveTable td:nth-child(2) small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+ #liveTable td button{font-size:13px;min-height:20px}
+ #liveTable td:nth-child(5) small{display:none}
+ #liveTable :is(th,td){font-size:12px;padding:12px 7px}
+ #liveTable tr td:nth-child(2){width:42%;max-width:38vw}
+ #liveTable th{white-space:normal}
+ #livePager,#live .note{padding:12px}
+ #livePager small{font-size:12px}
+ #livePager button{padding:7px;min-height:34px}
  main:has(#live:not([hidden])) .title{gap:9px}
  main:has(#live:not([hidden])) #back{margin-top:9px}
  main:has(#live:not([hidden])) h1{font-size:26px;margin-top:0}
- #embed iframe{height:84dvh;min-height:640px}
+ main:has(#live:not([hidden])) article{padding:10px 12px}
+ main:has(#live:not([hidden])) article b{margin-top:3px;font-size:23px}
+ main:has(#live:not([hidden])) article svg{bottom:10px}
  main:has(.people) #back{margin-top:10px}
  main:has(.people) .eyebrow{display:none}
  main:has(.people) .title{margin:3px 0 10px;gap:8px}

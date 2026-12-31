@@ -15,7 +15,7 @@ let context
 async function launch(){
   context=await chromium.launchPersistentContext(dir,{channel:'chrome',headless:true,viewport:{width:375,height:820}})
   context.setDefaultTimeout(8000)
-  await context.route('https://www.resulthubnsut.com/**',r=>r.fulfill({contentType:'text/html',body:'Public leaderboard'}))
+  await context.route('https://api.resulthubnsut.com/**',require('./mock-live.cjs'))
   context.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
   return context.newPage()
 }
@@ -37,7 +37,7 @@ async function save(p,data){
     let p=await launch()
     await p.goto(base+'#2029/cgpa/MAC')
     await ready(p)
-    await p.frameLocator('#embed iframe').getByText('Public leaderboard').waitFor()
+    await p.waitForSelector('#liveRows button')
     const requests=[]
     p.on('request',r=>requests.push(r.url()))
     await save(p,[files(2028,'IT','Sample Other'),files(2029,'MAC','Sample Math')])
@@ -72,7 +72,7 @@ async function save(p,data){
     await p.click('#clear')
     for(const tab of [p,second]){
       await tab.waitForSelector('#clear',{state:'hidden'})
-      assert(!(await tab.innerText('body')).includes('SAMPLE'))
+      assert(!/SAMPLE101|SAMPLE202/.test(await tab.innerText('body')))
     }
     await p.reload()
     await ready(p)

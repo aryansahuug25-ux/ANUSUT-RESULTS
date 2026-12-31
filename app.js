@@ -16,32 +16,27 @@ function route(code='') {
   return '#' + [year.value, term.value==='-1'?'cgpa':'sem'+(+term.value+1), code].filter(Boolean).join('/')
 }
 
+let publicView='', analysis=false
+function selectTab(showAnalysis) {
+  analysis=showAnalysis
+  const live=!!publicView&&!analysis
+  el('studentsTab').setAttribute('aria-pressed',String(live))
+  el('analysisTab').setAttribute('aria-pressed',String(analysis))
+  el('live').hidden=!live
+  el('scores').hidden=live
+  el('distribution').hidden=live||!branch
+}
+el('studentsTab').onclick=()=>selectTab(false)
+el('analysisTab').onclick=()=>selectTab(true)
 function showLeaderboard() {
   const live=(!activeClass && !leaving) ? Leaderboard.link(year.value,branch) : null
-  const slot=el('embed')
-  el('live').hidden=el('summaryIntro').hidden=!live
-  el('termLabel').textContent=live?'Statistics for':'Result type'
-  if(!live) {
-    slot.replaceChildren()
-    return
-  }
-  const name=live.combined?'BT + BS':branch
-  el('liveTitle').textContent='Live from ResultHub NSUT'
-  el('liveHint').textContent=live.batch+' intake · '+live.code+
-    (live.combined?' · This source groups BT and BS together.':' · '+name)
-  el('summaryTitle').textContent=branch+' statistics · '+(metric==='CGPA'?metric:term.selectedOptions[0].text)
-  el('fullList').href=el('source').href=live.url
-  if(slot.firstElementChild?.src===live.url)return
-  const frame=document.createElement('iframe')
-  frame.title=name+' student names, roll numbers and results on ResultHub NSUT'
-  frame.referrerPolicy='no-referrer'
-  frame.sandbox='allow-scripts allow-same-origin'
-  frame.src=live.url
-  slot.replaceChildren(frame)
-}
-el('jump').onclick=()=>{
-  el('summaryTitle').focus({preventScroll:true})
-  el('summaryIntro').scrollIntoView()
+  const id=live?year.value+'/'+branch:''
+  if(publicView!==id)analysis=false
+  publicView=id
+  el('summaryIntro').hidden=!live
+  if(live)el('source').href=live.url
+  selectTab(analysis)
+  LiveResults.open(live?{...live,label:live.combined?'BT + BS':branch,year:year.value}:null,+term.value)
 }
 
 function openView() {
@@ -79,7 +74,7 @@ function openView() {
   el('clear').textContent=hasSaved?'Forget all':'Clear roster'
   el('clear').title=hasSaved?'Remove all rosters from this browser and tab':'Close the roster in this tab'
   el('find').hidden=!branch||!!privateClasses.size
-  el('lookup').lastChild.textContent=privateClasses.size?(activeClass?(branch?'Search roster':'Search branches'):'Private roster'):'Find student'
+  el('lookup').lastChild.textContent=activeClass?(branch?'Search roster':'Search branches'):'Find student'
   el('source').hidden=!!privateClasses.size
   el('accessTitle').textContent=activeClass?'Private roster · Class of '+year.value:'Private files'
   el('accessHint').textContent=activeClass?
@@ -95,8 +90,8 @@ function openView() {
     option.textContent=option.value+(cls?.savedAt?' · Saved':cls?' · Tab':'')
   }
   if(activeClass?.students.some(s=>s.duplicate)) el('accessHint').textContent+=' Repeated roll numbers in the source are flagged and kept separate.'
-  document.querySelector('table').classList.toggle('people',namedView)
-  document.querySelector('table').classList.toggle('ranking',!!branch)
+  document.querySelector('#scores table').classList.toggle('people',namedView)
+  document.querySelector('#scores table').classList.toggle('ranking',!!branch)
   query.value=''
   query.placeholder=namedView?'Name, roll no. or score':branch?'Filter by '+metric:'Search branch'
   query.setAttribute('aria-label',query.placeholder)
@@ -362,9 +357,14 @@ async function restore(){
 }
 window.addEventListener('pagehide',()=>{leaving=true;clearTab()})
 window.addEventListener('pageshow',e=>{leaving=false;if(e.persisted)restore()})
-el('lookup').onclick=el('find').onclick=()=>{
-  if(privateClasses.size) {
-    if(!activeClass){year.value=privateClasses.keys().next().value;year.onchange();return}
+el('lookup').onclick=el('find').onclick=e=>{
+  if(publicView&&e.currentTarget===el('lookup')){
+    selectTab(false)
+    el('liveQuery').focus()
+    el('liveQuery').scrollIntoView({block:'center'})
+    return
+  }
+  if(activeClass) {
     query.focus()
     query.scrollIntoView({block:'center'})
     return
@@ -390,13 +390,8 @@ year.onchange=()=>{
 }
 term.onchange=()=>{location.hash=route(branch)}
 query.oninput=()=>{page=0;render()}
-window.onhashchange=event=>{
-  const previous=new URL(event.oldURL).hash.split('/')
+window.onhashchange=()=>{
   openView()
-  if(!el('live').hidden && previous[0]==='#'+year.value && previous[2]===branch) {
-    el('jump').click()
-    return
-  }
   window.scrollTo(0,0)
   el('title').focus({preventScroll:true})
 }
