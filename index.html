@@ -1,41 +1,92 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NSUT Pulse • Results dashboard</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#17263e;font:15px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main,nav,footer{width:min(1120px,92%);margin:auto}
-nav,.flex,footer,article{display:flex;align-items:center;justify-content:space-between;gap:14px}
-header{background:#11243a;color:white}nav{height:74px}strong{font-size:21px;letter-spacing:-.7px}strong span{color:#5de0c6}
-a{color:inherit}nav a{color:#c1d2e2;text-decoration:none;font-size:14px}
-svg{vertical-align:middle}h1{font-size:clamp(29px,4vw,40px);letter-spacing:-1.7px;margin:0 0 6px}p,footer,small{color:#617088;margin:0}main>.flex{margin:38px 0 25px;flex-wrap:wrap}
-select,input,button{font:inherit;color:inherit;background:white;border:1px solid #dbe2eb;border-radius:9px;padding:11px 14px;cursor:pointer}input{cursor:text;width:190px}
-label{font-size:13px;color:#596981;font-weight:600}select{display:block;margin-top:6px;color:#17263e;font-size:15px}
-#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-article,section{background:white;border:1px solid #e1e7ef;border-radius:16px;box-shadow:0 3px 6px #152c4c04}
-article{padding:22px;position:relative;overflow:hidden;color:#53637b;font-weight:500}
-article b{display:block;font-size:34px;color:#142942;letter-spacing:-1px;margin-top:7px}
-article:first-child{background:#096d65;color:#c3fff3}article:first-child b{color:white}
-article svg{width:40px;border-radius:12px;padding:9px;background:#eff4fc;color:#4462b5}
-article:first-child svg{background:#ffffff21;color:white}article:nth-child(2) svg{background:#def8ed;color:#128460}article:nth-child(3) svg{background:#fff1e8;color:#cc6730}
-section{margin-top:24px;overflow:hidden}section>.flex{padding:23px;flex-wrap:wrap}h2{margin:0;font-size:21px;letter-spacing:-.6px}
-button:hover,select:hover{background:#eff6f7}button{font-weight:600;font-size:14px}
-table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:16px 22px;border-top:1px solid #edf0f5}th{background:#f7f9fc;color:#62728a;font-size:13px;white-space:nowrap}
-th button{background:none;padding:0;border:0;font-size:inherit}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:650}
-td:nth-child(4){color:#00796c;font-weight:700}tr:hover{background:#f8fcfc}
-td:last-child,th:last-child{width:42%;text-align:left}
-.track{height:6px;background:#edf1f6;border-radius:8px;position:relative}
-i,em{position:absolute;border-radius:9px;background:#92dbce;height:100%}em{background:#00897b;width:12px;height:12px;top:-3px;transform:translateX(-50%);box-shadow:0 0 0 2px white}
-details{padding:20px;color:#586880;line-height:1.65;border-top:1px solid #eee;font-size:14px}summary{cursor:pointer;font-weight:600}
-footer{padding:25px 0 36px;font-size:14px;flex-wrap:wrap}
-@media(max-width:850px){#cards{grid-template-columns:1fr 1fr;gap:10px}td,th{padding:14px 8px}td:last-child,th:last-child{width:27%}}
-@media(max-width:650px){article{padding:14px;font-size:13px}article b{font-size:26px}article svg{display:none}td:last-child,th:last-child{display:none}td,th,th button{font-size:12px;padding:13px 4px}th button{padding:0}section>.flex{padding:15px}input{width:145px}nav a{font-size:12px}main>.flex{margin:22px 0}select{padding:10px;font-size:14px}.flex{gap:8px}footer{font-size:13px}}
-</style>
-<header><nav><strong><svg width="39" height="34" viewBox="0 0 39 34"><path stroke="#5de0c6" stroke-width="4" stroke-linejoin="round" fill="none" d="M0 18H8L14 5 21 29 27 14 31 18H36"/></svg> NSUT <span>Pulse</span></strong><a id="source">View rank list ↗</a></nav></header>
-<main><div class="flex"><div><h1>Results dashboard</h1><p>Netaji Subhas University of Technology</p></div>
-<div class="flex"><label>Graduating class<select id="year"></select></label><label>Result type<select id="term"></select></label></div></div>
-<div id="cards"></div>
-<section><div class="flex"><h2>Branch comparison <small id="count"></small></h2><div class="flex"><input type="search" placeholder="Search branch" aria-label="Search branch" id="query"><button id="csv">↓ Export CSV</button></div></div>
-<table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
-<details><summary>How are scores calculated?</summary>Figures come from a snapshot of ResultHub Delhi’s NSUT rank lists. Each branch uses the code shown in its class list. The cards cover the entire selected class. The median is the middle score, averaging the two middle scores for even groups. Bars connect the lowest and highest scores, with a dot at the median. Missing scores and records with no numeric semester grades are excluded. Reported zeros count. Cumulative figures use the published CGPA. Scores are rounded to two decimals.</details></section></main>
-<footer><span>Built by <b>Aryan Sahu</b></span><span>Independent dashboard · Data from <a href="https://www.resulthubdtu.com/Results">ResultHub Delhi</a></span></footer>
-<script src="stats.js"></script><script src="app.js"></script></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compare NSUT branch results, explore class and semester rankings, and find student reports.">
+  <meta name="referrer" content="no-referrer">
+  <title>NSUT Pulse · Results dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="pulse.svg">
+</head>
+<body>
+  <header>
+    <nav class="wrap flex">
+      <a class="brand" href="./"><img src="pulse.svg" width="37" height="37" alt="">NSUT <span>Pulse</span></a>
+      <div class="tools">
+        <a id="source" class="source" target="_blank" rel="noopener">Rank list ↗</a>
+        <button id="lookup" class="primary"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>Find student</button>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <a id="back" hidden>← All branches</a>
+    <div class="flex title">
+      <div>
+        <p class="eyebrow">Netaji Subhas University of Technology</p>
+        <h1 id="title" tabindex="-1">Results dashboard</h1>
+      </div>
+      <div class="tools">
+        <label>Graduating class<select id="year"></select></label>
+        <label>Result type<select id="term"></select></label>
+      </div>
+    </div>
+    <div id="cards"></div>
+    <section id="distribution" hidden>
+      <div class="section-head flex">
+        <h2>Score distribution</h2>
+        <span class="hint" id="chartLabel"></span>
+      </div>
+      <div id="chart"></div>
+    </section>
+    <section>
+      <div class="section-head flex">
+        <div>
+          <h2><span id="heading">Branch comparison</span> <small id="count" aria-live="polite"></small></h2>
+          <p class="hint" id="help"></p>
+        </div>
+        <div class="tools">
+          <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+            <input type="search" placeholder="Search branch" aria-label="Search branch" id="query">
+          </label>
+          <button id="csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button>
+          <button id="find" class="primary" hidden>Student report ↗</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="pager" class="flex" hidden>
+        <span id="range" aria-live="polite"></span>
+        <div class="tools"><button id="prev">← Prev</button><button id="next">Next →</button></div>
+      </div>
+      <div class="note" id="privacy" hidden>Results are listed by rank. For names and roll numbers, open the <a id="named" target="_blank" rel="noopener">class rank list ↗</a> and select <b id="code"></b>.</div>
+      <details>
+        <summary>How are scores and ranks calculated?</summary>
+        <p>Figures come from ResultHub Delhi’s NSUT rank lists. The cards summarize the selected class or branch. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
+        <p>Each ranking uses the selected semester’s SGPA or the published cumulative CGPA. Equal scores share a rank. The next rank counts everyone above it. Percentile shows the share of students with the same or a lower score. The final chart interval includes 10.</p>
+        <p>Missing, withheld and malformed scores are excluded, as are records with no numeric semester grades. Reported zeros count. Summary cards round to two decimals. Grades are grouped independently for each result type. This independent dashboard is for reference only.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap flex">
+    <span>Built by <b>Aryan Sahu</b></span>
+    <span>Updated <time id="updated"></time> · Data from <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <button id="close" aria-label="Close">×</button>
+    <p class="eyebrow" id="context"></p>
+    <h2 id="dialogTitle">Find a student</h2>
+    <p>Enter the full NSUT roll number to open the student's semester grades and CGPA on ResultHub Delhi.</p>
+    <form id="report" autocomplete="off">
+      <label>Roll number<input id="roll" name="roll" autofocus required maxlength="20" pattern="[a-zA-Z0-9]{6,20}" placeholder="Enter roll number"></label>
+      <button class="primary" type="submit">Open student report ↗</button>
+    </form>
+    <p>Searching by name? <a id="byName" target="_blank" rel="noopener">Open the class list ↗</a></p>
+    <small>NSUT Pulse does not store your roll number.</small>
+  </dialog>
+  <script src="stats.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
