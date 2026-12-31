@@ -93,8 +93,11 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #viewer h3{font-size:16px;margin:18px 0 0}
 #viewer #issue{color:#a83820;font-weight:600}
 #choose{display:block;padding:16px;background:#ecfaf6;border:1px dashed #58aa9e;border-radius:10px;color:#184942}
-#file{padding:0;background:none;border:0;min-height:0;cursor:pointer}
-#file::file-selector-button{background:#006f64;color:white;border:0;border-radius:7px;padding:9px 12px;margin-right:12px;cursor:pointer}
+#choose strong{font-size:16px}
+#choose p{color:#305d59}
+#choose button,#temporaryPicker{width:100%;margin:0}
+#temporaryPicker{margin-top:12px}
+#storageMessage{color:#964116;max-width:60ch}
 #dismiss,#closeProfile{font-size:24px;padding:2px 12px}
 #closeProfile{float:right}
 #personName,#personInfo{overflow-wrap:anywhere}

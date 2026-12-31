@@ -7,6 +7,8 @@ const fmt = x => x==null?'—':(Math.round((x+1e-10)*100)/100).toFixed(2)
 const pageSize = 25
 let branch, metric, summary, rankings, visible, page, key, dir
 let privateClasses=new Map(), activeClass, namedView=false
+let hasSaved=false
+const memoryLabel=cls=>cls.savedAt?'Saved here on '+new Date(cls.savedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'This tab only · Clears on reload'
 const escapeHTML = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 
 function route(code='') {
@@ -18,7 +20,7 @@ function openView() {
   el('dialog').close()
   el('profile').close()
   const [batch, selection, code] = location.hash.slice(1).split('/')
-  year.value = Object.hasOwn(results,batch) ? batch : year.options[0].value
+  year.value = Object.hasOwn(results,batch) ? batch : [...privateClasses.keys()].sort().at(-1) || year.options[0].value
   activeClass=privateClasses.get(year.value)
   const terms = activeClass?.terms || results[year.value]
   term.replaceChildren()
@@ -44,16 +46,22 @@ function openView() {
   for (const id of ['back','distribution']) el(id).hidden=!branch
   el('privacy').hidden=!branch||namedView
   el('csv').hidden=!!branch||!!activeClass
-  el('clear').hidden=!privateClasses.size
+  el('clear').hidden=!privateClasses.size&&!hasSaved
+  el('clear').textContent=hasSaved?'Forget all':'Clear roster'
+  el('clear').title=hasSaved?'Remove all rosters from this browser and tab':'Close the roster in this tab'
   el('find').hidden=!branch||!!privateClasses.size
   el('lookup').lastChild.textContent=privateClasses.size?(activeClass?(branch?'Search roster':'Search branches'):'Private roster'):'Find student'
   el('source').hidden=!!privateClasses.size
   el('accessTitle').textContent=activeClass?'Private roster · Class of '+year.value:'Private student roster'
   el('accessHint').textContent=activeClass?
-    (namedView?activeClass.groups.get(branch).length+' in '+branch:activeClass.students.length+' students')+' · This tab only · Clears on reload':
+    (namedView?activeClass.groups.get(branch).length+' in '+branch:activeClass.students.length+' students')+' · '+memoryLabel(activeClass):
     privateClasses.size?'Showing public results. Private classes in this tab: '+[...privateClasses.keys()].join(', ')+'.':
-    'Open a class file once to see names, roll numbers and grades in each branch.'
-  el('importLabel').textContent=privateClasses.size?'Replace file':'Open roster'
+    'Remember a class file once to load names, roll numbers and grades automatically on this browser.'
+  el('importLabel').textContent=privateClasses.size?'Add or update':'Open roster'
+  for(const option of year.options) {
+    const cls=privateClasses.get(option.value)
+    option.textContent=option.value+(cls?.savedAt?' · Saved':cls?' · Tab':'')
+  }
   if(activeClass?.students.some(s=>s.duplicate)) el('accessHint').textContent+=' Repeated roll numbers in the source are flagged and kept separate.'
   document.querySelector('table').classList.toggle('people',namedView)
   document.querySelector('table').classList.toggle('ranking',!!branch)
@@ -152,6 +160,7 @@ el('rows').onclick=e=>{
   const person=e.target.closest('[data-person]')
   if(person) {
     const student=visible[+person.dataset.person][5]
+    el('profileMode').textContent='Private roster · '+memoryLabel(activeClass)
     el('personName').textContent=student.name
     el('personInfo').textContent=[student.roll,student.branch,'Class of '+student.year].join(' · ')
     if(student.duplicate)el('personInfo').textContent+=' · Repeated roll number in source'
@@ -207,43 +216,119 @@ function forgetProfile(){
 }
 el('profile').onclose=forgetProfile
 let loadVersion=0
+const rosterChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('ANUSUT-RESULTS.private.v1'):null
+function storageMessage(message=''){
+  el('storageMessage').textContent=message
+  el('storageMessage').hidden=!message
+}
+function fileBusy(busy){
+  for(const id of ['savePicker','temporaryPicker','dismiss']) el(id).disabled=busy
+}
+el('viewer').oncancel=e=>{if(el('dismiss').disabled)e.preventDefault()}
 el('viewer').onclose=()=>{
   loadVersion++
   el('file').value=''
+  el('savedFile').value=''
+  fileBusy(false)
 }
-el('file').onchange=async()=>{
-  const file=el('file').files[0]
-  if(!file)return
+el('savePicker').onclick=()=>el('savedFile').click()
+el('temporaryPicker').onclick=()=>el('file').click()
+el('savedFile').onchange=el('file').onchange=async e=>{
+  const files=[...e.target.files]
+  if(!files.length)return
+  const remember=e.target.id==='savedFile'
   const version=++loadVersion
-  el('issue').textContent='Reading in this tab…'
+  fileBusy(true)
+  el('issue').textContent='Reading class files…'
   try {
-    if(file.size>20*1024*1024)throw new Error('Choose a file smaller than 20 MB.')
-    const text=await file.text()
-    if(version!==loadVersion||!el('viewer').open)return
-    const data=Roster.parse(text,year.value,Object.keys(results))
+    const data=new Map()
+    for(const file of files){
+      if(file.size>20*1024*1024)throw new Error('Choose files smaller than 20 MB each.')
+      const text=await file.text()
+      if(version!==loadVersion||!el('viewer').open)return
+      for(const [batch,cls] of Roster.parse(text,year.value,Object.keys(results))){
+        if(data.has(batch))throw new Error('Use one file per graduating class, or combine the rows in one CSV.')
+        data.set(batch,cls)
+      }
+    }
+    let message=''
+    if(remember) {
+      try {
+        el('issue').textContent='Saving on this device…'
+        const stamp=await RosterStore.save(data)
+        if(version!==loadVersion)return
+        hasSaved=true
+        for(const cls of data.values())cls.savedAt=stamp
+      } catch {
+        message='Browser storage failed. These files are open for this tab only. Any previously saved copies are unchanged.'
+      }
+    } else if(hasSaved) {
+      message='Temporary files are open for this tab only. Saved copies will reopen after reload.'
+    }
+    if(version!==loadVersion)return
+    storageMessage(message)
     const batch=data.has(year.value)?year.value:data.keys().next().value
     const cls=data.get(batch)
     const code=cls.groups.has(branch)?branch:''
     const i=cls.terms.at(+term.value)[0][1]?+term.value:
       cls.terms.at(-1)[0][1]?-1:cls.terms.findIndex(t=>t[0][1])
-    privateClasses=data
+    for(const [year,cls] of data)privateClasses.set(year,cls)
     history.replaceState(null,'','#'+batch+'/'+(i===-1?'cgpa':'sem'+(i+1))+(code?'/'+code:''))
     openView()
     window.scrollTo(0,0)
   } catch(error) {
-    el('file').value=''
+    e.target.value=''
     el('issue').textContent=error.name==='Error'?error.message:'Could not read this file. Try the CSV template.'
+  } finally {
+    if(version===loadVersion)fileBusy(false)
   }
 }
-function clearRoster(){
+function clearTab(){
   loadVersion++
   privateClasses.clear()
+  hasSaved=false
   el('file').value=''
+  el('savedFile').value=''
   forgetProfile()
+  storageMessage()
   openView()
 }
-el('clear').onclick=clearRoster
-window.addEventListener('pagehide',()=>{ if(privateClasses.size) clearRoster() })
+el('clear').onclick=async()=>{
+  if(!hasSaved){clearTab();return}
+  el('clear').disabled=true
+  try{
+    await RosterStore.forget()
+    clearTab()
+    rosterChannel?.postMessage('forgotten')
+  }catch{
+    storageMessage('Could not remove the saved classes. Retry or clear site data in this browser.')
+  }finally{
+    el('clear').disabled=false
+  }
+}
+if(rosterChannel)rosterChannel.onmessage=e=>{
+  if(e.data==='forgotten')clearTab()
+}
+async function restore(){
+  const version=++loadVersion
+  document.querySelector('main').inert=true
+  el('lookup').disabled=true
+  try {
+    const {classes,failed}=await RosterStore.load(Object.keys(results))
+    if(version!==loadVersion)return
+    privateClasses=classes
+    hasSaved=!!classes.size||failed
+    storageMessage(failed?'Some saved classes could not be read. Reopen the original files or use Forget all.':'')
+  }catch{
+    storageMessage('Saved classes are unavailable. You can still open files for this tab.')
+  }finally{
+    document.querySelector('main').inert=false
+    el('lookup').disabled=false
+    if(version===loadVersion)openView()
+  }
+}
+window.addEventListener('pagehide',clearTab)
+window.addEventListener('pageshow',e=>{if(e.persisted)restore()})
 el('lookup').onclick=el('find').onclick=()=>{
   if(privateClasses.size) {
     if(!activeClass){year.value=privateClasses.keys().next().value;year.onchange();return}
@@ -277,4 +362,4 @@ window.onhashchange=()=>{
   window.scrollTo(0,0)
   el('title').focus({preventScroll:true})
 }
-openView()
+restore()

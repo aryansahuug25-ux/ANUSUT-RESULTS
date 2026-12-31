@@ -85,6 +85,11 @@ const Roster = (() => {
     text=text.trim()
     const savedPage=text.startsWith('<')
     const data=savedPage ? parseHTML(text) : parseCSV(text,selectedYear)
+    return fromRows(data,years,savedPage)
+  }
+
+  function fromRows(data,years,allowRepeated=true) {
+    check(Array.isArray(data) && data.length,'Empty roster.')
     const classes=new Map()
     const ids=new Map()
     for(const [i,row] of data.entries()) {
@@ -92,12 +97,12 @@ const Roster = (() => {
       row.name=clean(row.name)
       row.roll=clean(row.roll).toUpperCase()
       row.branch=clean(row.branch).toUpperCase()
-      check(years.includes(row.year),'Use a supported graduating class'+at)
+      check(years.includes(row.year) && Array.isArray(row.grades) && row.grades.length===9,'Use a supported graduating class'+at)
       check(row.name.length>0 && row.name.length<=140 && /^[A-Z0-9][A-Z0-9/._-]{2,31}$/.test(row.roll),'Invalid name or roll number'+at)
       check(/^[A-Z][A-Z0-9-]{0,12}$/.test(row.branch),'Invalid branch code'+at)
       const id=row.year+'/'+row.roll
       if(ids.has(id)) {
-        check(savedPage,'Duplicate roll number in this class'+at)
+        check(allowRepeated,'Duplicate roll number in this class'+at)
         ids.get(id).duplicate=true
         row.duplicate=true
       }
@@ -135,5 +140,5 @@ const Roster = (() => {
       return [rank,person.name,person.roll,score,100*(total-rank+1)/total,person]
     })
   }
-  return {parse,rank}
+  return {parse,rank,fromRows}
 })()

@@ -4,11 +4,15 @@
 
 The dashboard covers NSUT graduating classes 2026–2029. Select a class, result type and branch to view the distribution and score rankings. Branch links include the class and term. Ties share a competition rank. The percentile includes everyone at or below the selected score.
 
-The static files contain independent score frequencies for each branch and term. Each ranking expands those counts into one row per score occurrence. The site does not store names, roll numbers or linked transcripts. Find student opens the individual report on [ResultHub Delhi](https://www.resulthubdtu.com/Results) using the class and roll number entered by the visitor.
+The published files contain independent score frequencies for each branch and term. Each ranking expands those counts into one row per score occurrence. No names, roll numbers or linked transcripts are published. In public mode, Find student opens the individual report on [ResultHub Delhi](https://www.resulthubdtu.com/Results) using the class and roll number entered by the visitor.
 
 ## Private roster
 
-Choose **Open roster** and select a file you are authorized to use. You can open a saved ResultHub Delhi NSUT class page (Webpage, HTML only), CSV or TSV. The file is read as text in the browser. The dashboard does not run saved scripts, upload student records, or persist them in browser storage. A roster is available in the current tab until you clear it, replace the file, reload, close the tab or leave the page. Remove local copies separately when finished. Never put a roster in this repository.
+Choose **Open roster → Choose files & remember** on your personal device. Select one or more authorized class files in CSV, TSV or ResultHub Delhi NSUT format (Webpage, HTML only). The app reads the files locally as text. It does not run saved scripts or upload the roster. The next time you open a branch in that browser profile, names, roll numbers and grades load automatically.
+
+**Add or update** lets you replace individual graduating classes while keeping other years. A saved roster is a snapshot. Remember a more recent copy to update its grades. **Forget all** removes every saved roster from the browser and clears the current view. Source files stay on your device.
+
+The browser stores normalized grades and identifiers in IndexedDB using AES-GCM. The key stays in the same browser profile for automatic reopening. Anyone using that profile or code with access to the same site origin can access the data. Only use this option on a trusted private device. Browser storage can be cleared or evicted. Use **Choose files for this tab only** for temporary access. Temporary files do not change saved classes. Never put a roster in this repository.
 
 Use [the CSV header](roster-template.csv) with a row per student. Year is the graduating class and defaults to the current selection if omitted. Supply Branch, Name, Roll No and at least one grade column. Grades are on a 0–10 scale. Leave missing values blank. The CSV reader rejects duplicate roll numbers within a class. Saved pages can contain repeated roll numbers, which remain separate and are flagged.
 
@@ -31,8 +35,9 @@ node test-roster.cjs
 npm install --no-save --ignore-scripts playwright-core
 node verify.cjs
 node verify-private.cjs
+node verify-remember.cjs
 ```
 
-Both browser tests accept the published site URL as their first argument. They use a simulated lookup and synthetic student records.
+All browser tests accept the published site URL as their first argument. They use a simulated lookup and synthetic student records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal.
 
 Built by Aryan Sahu. Independent project, unaffiliated with the university or ResultHub Delhi.

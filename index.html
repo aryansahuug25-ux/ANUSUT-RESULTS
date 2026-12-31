@@ -36,7 +36,8 @@
     <div class="flex access" id="access">
       <div>
         <h2 id="accessTitle">Private student roster</h2>
-        <p class="hint" id="accessHint">Open a class file once to see names, roll numbers and grades in each branch.</p>
+        <p class="hint" id="accessHint">Checking this browser for saved classes…</p>
+        <p class="hint" id="storageMessage" role="status" hidden></p>
       </div>
       <div class="tools">
         <button class="primary" id="showList"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span id="importLabel">Open roster</span></button>
@@ -90,23 +91,28 @@
       <h2 id="viewerTitle">Open a private roster</h2>
       <button id="dismiss" aria-label="Close">×</button>
     </div>
-    <p>Choose a class file you’re allowed to use. It stays in this tab and clears on reload or close.</p>
-    <label id="choose">Choose CSV, TSV or saved HTML
-      <input type="file" id="file" accept=".csv,.tsv,.html,.htm" autocomplete="off">
-    </label>
+    <p>Choose one or more class files you’re allowed to use. They stay in this browser.</p>
+    <div id="choose">
+      <strong>Remember on this device</strong>
+      <p>Open any branch on future visits to see its students automatically. Anyone using this browser profile can see saved grades. Use only on a personal device.</p>
+      <button class="primary" id="savePicker">Choose files &amp; remember</button>
+      <input hidden type="file" id="savedFile" multiple accept=".csv,.tsv,.html,.htm" autocomplete="off">
+    </div>
+    <button id="temporaryPicker">Choose files for this tab only</button>
+    <input hidden type="file" id="file" multiple accept=".csv,.tsv,.html,.htm" autocomplete="off">
     <p id="issue" role="alert"></p>
     <h3>Using a saved class page</h3>
     <p>Open the <a id="external" target="_blank" rel="noopener">class list ↗</a> on a computer. Leave it on Cumulative and save the page with Ctrl+S or ⌘S. Select “Webpage, HTML only”, then open the saved file above.</p>
     <h3>Using a spreadsheet</h3>
     <p>Save as CSV with Name, Roll No, Branch and CGPA or semester columns. <span id="defaultYear"></span> <a href="roster-template.csv" download>Download template</a></p>
-    <small>Opening a new file replaces the current roster. Files saved on your device remain there until you remove them.</small>
+    <small>Remembering a class replaces its saved copy. Other classes stay available. Use Forget all to remove saved rosters from this browser. Files on your device are unaffected.</small>
   </dialog>
   <dialog id="profile" aria-labelledby="personName">
     <button id="closeProfile" aria-label="Close">×</button>
     <h2 id="personName"></h2>
     <p id="personInfo"></p>
     <dl id="grades"></dl>
-    <small>Private roster · This tab only</small>
+    <small id="profileMode">Private roster</small>
   </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle">
     <button id="close" aria-label="Close">×</button>
@@ -122,6 +128,7 @@
   </dialog>
   <script src="stats.js"></script>
   <script src="roster.js"></script>
+  <script src="storage.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
