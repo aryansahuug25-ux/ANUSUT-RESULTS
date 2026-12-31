@@ -6,6 +6,8 @@ The dashboard covers NSUT graduating classes 2026–2029. Select a class, result
 
 The static files contain independent score frequencies for each branch and term. Each ranking expands those counts into one row per score occurrence. The site does not store names, roll numbers or linked transcripts. Find student opens the individual report on [ResultHub Delhi](https://www.resulthubdtu.com/Results) using the class and roll number entered by the visitor.
 
+Select View named list to load the class page directly from ResultHub in an on-demand frame. Choose the branch inside the viewer because the source starts on Cumulative. Its full roster can include students without published scores. Use Open in new tab if the viewer is blocked.
+
 ## Publishing
 
 GitHub Actions refreshes the published data on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. To use the repository snapshot during a source outage, select the snapshot checkbox. Only index.html, app.js, pulse.svg, stats.js and style.css are published. Scheduled refreshes do not commit data to main.

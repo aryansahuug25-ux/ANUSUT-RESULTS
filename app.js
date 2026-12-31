@@ -12,6 +12,8 @@ function route(code='') {
 }
 
 function openView() {
+  el('viewer').close()
+  el('dialog').close()
   const [batch, selection, code] = location.hash.slice(1).split('/')
   year.value = Object.hasOwn(results,batch) ? batch : year.options[0].value
   const terms = results[year.value]
@@ -24,14 +26,14 @@ function openView() {
   branch = summary.slice(1).find(row=>row[0]===code)?.[0]
   metric = term.value==='-1'?'CGPA':'SGPA'
   const source = 'https://www.resulthubdtu.com/NSUT/Results/'+year.value
-  for (const id of ['source','named','byName']) el(id).href=source
+  for (const id of ['source','named','byName','external']) el(id).href=source
   el('title').textContent=branch ? branch+' results' : 'Results dashboard'
   document.title = el('title').textContent+' · '+year.value+' | NSUT Pulse'
   el('heading').textContent=branch?'Student rankings':'Branch comparison'
   el('back').href=route()
   el('help').textContent=branch?'One row per student, ranked by '+metric+'. Tied scores share a rank.':'Select a branch to view individual scores and ranks.'
   el('code').textContent=branch||''
-  for (const id of ['back','distribution','privacy','find']) el(id).hidden=!branch
+  for (const id of ['back','distribution','privacy','access']) el(id).hidden=!branch
   el('csv').hidden=!!branch
   document.querySelector('table').classList.toggle('ranking',!!branch)
   query.value=''
@@ -137,6 +139,15 @@ el('csv').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
+const frame=el('viewer').querySelector('iframe')
+el('showList').onclick=()=>{
+  el('viewerTitle').textContent='ResultHub Delhi · '+year.value
+  el('instructions').textContent='Select '+branch+' in the branch menu below to see names, roll numbers and semester grades. The list opens on Cumulative.'
+  el('viewer').showModal()
+  frame.src=el('source').href
+}
+el('dismiss').onclick=()=>el('viewer').close()
+el('viewer').onclose=()=>frame.removeAttribute('src')
 el('lookup').onclick=el('find').onclick=()=>{
   el('context').textContent='NSUT · Class of '+year.value
   el('dialog').showModal()

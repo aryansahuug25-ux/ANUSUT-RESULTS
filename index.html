@@ -32,6 +32,16 @@
       </div>
     </div>
     <div id="cards"></div>
+    <div class="flex access" id="access" hidden>
+      <div>
+        <h2>Student results</h2>
+        <p class="hint">View names and semester grades on ResultHub, or find a report by roll number.</p>
+      </div>
+      <div class="tools">
+        <button class="primary" id="showList">View named list</button>
+        <button id="find">Find by roll no.</button>
+      </div>
+    </div>
     <section id="distribution" hidden>
       <div class="section-head flex">
         <h2>Score distribution</h2>
@@ -50,7 +60,6 @@
             <input type="search" placeholder="Search branch" aria-label="Search branch" id="query">
           </label>
           <button id="csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export CSV</button>
-          <button id="find" class="primary" hidden>Student report ↗</button>
         </div>
       </div>
       <table>
@@ -61,7 +70,7 @@
         <span id="range" aria-live="polite"></span>
         <div class="tools"><button id="prev">← Prev</button><button id="next">Next →</button></div>
       </div>
-      <div class="note" id="privacy" hidden>Results are listed by rank. For names and roll numbers, open the <a id="named" target="_blank" rel="noopener">class rank list ↗</a> and select <b id="code"></b>.</div>
+      <div class="note" id="privacy" hidden>Only students with a score are ranked here. The <a id="named" target="_blank" rel="noopener">class rank list ↗</a> may include additional students in <b id="code"></b> who are awaiting grades.</div>
       <details>
         <summary>How are scores and ranks calculated?</summary>
         <p>Figures come from ResultHub Delhi’s NSUT rank lists. The cards summarize the selected class or branch. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
@@ -74,6 +83,17 @@
     <span>Built by <b>Aryan Sahu</b></span>
     <span>Updated <time id="updated"></time> · Data from <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
   </footer>
+  <dialog id="viewer" aria-labelledby="viewerTitle">
+    <div class="flex">
+      <h2 id="viewerTitle">ResultHub Delhi</h2>
+      <div class="tools">
+        <a id="external" target="_blank" rel="noopener">Open in new tab ↗</a>
+        <button id="dismiss" aria-label="Close class list">×</button>
+      </div>
+    </div>
+    <p id="instructions"></p>
+    <iframe title="ResultHub Delhi NSUT class rank list" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle">
     <button id="close" aria-label="Close">×</button>
     <p class="eyebrow" id="context"></p>
