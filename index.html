@@ -15,7 +15,7 @@
     <nav class="wrap flex">
       <a class="brand" href="./"><img src="pulse.svg" width="37" height="37" alt="">NSUT <span>Pulse</span></a>
       <div class="tools">
-        <a id="source" class="source" target="_blank" rel="noopener">Rank list ↗</a>
+        <a id="source" class="source">Class ranks</a>
         <button id="lookup" class="primary"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>Find student</button>
       </div>
     </nav>
@@ -33,12 +33,19 @@
       </div>
     </div>
     <div id="cards"></div>
+    <section class="flex" id="finder" hidden>
+      <div><h2>Student reports</h2><p id="finderHint" class="hint"></p></div>
+      <form id="report" class="tools" role="search" autocomplete="off">
+        <input id="roll" type="search" required maxlength="80" spellcheck="false" placeholder="Name or roll number" aria-label="Search class by name or roll number">
+        <button class="primary" type="submit">Find student</button>
+      </form>
+    </section>
     <div id="summaryIntro" class="flex" hidden>
       <div class="switch" role="group" aria-label="Branch view">
         <button id="studentsTab" aria-pressed="true" aria-controls="live">Student results</button>
         <button id="analysisTab" aria-pressed="false" aria-controls="scores distribution">Score analysis</button>
       </div>
-      <small>Summary cards use the ResultHub Delhi snapshot. Live counts may differ.</small>
+      <small>Summary cards use a weekly snapshot. Live counts may differ.</small>
     </div>
     <section id="live" aria-labelledby="liveTitle" hidden>
       <div class="flex liveHead">
@@ -47,7 +54,7 @@
           <p id="liveHint" class="hint"></p>
         </div>
         <form id="liveSearch" class="tools" role="search" autocomplete="off">
-          <input id="liveQuery" type="search" placeholder="Name or roll number" maxlength="80" spellcheck="false" aria-label="Search ResultHub NSUT by name or roll number">
+          <input id="liveQuery" type="search" placeholder="Name or roll number" maxlength="80" spellcheck="false" aria-label="Search by name or roll number">
           <button class="primary" type="submit">Search</button>
           <button type="button" id="resetLive" hidden>Clear</button>
         </form>
@@ -61,7 +68,7 @@
         <small id="liveRange" aria-live="polite"></small>
         <div class="tools"><button id="prevLive">← Prev</button><button id="nextLive">Next →</button></div>
       </div>
-      <div class="note">Live results and searches provided by <a id="fullList" target="_blank" rel="noopener noreferrer">ResultHub NSUT ↗</a>. Select a name to see semester grades.</div>
+      <div class="note">Select a name for semester grades and a comparison with the branch median.</div>
     </section>
     <div class="flex access" id="access">
       <div>
@@ -71,7 +78,6 @@
       </div>
       <div class="tools">
         <button class="primary" id="showList"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span id="importLabel">Open roster</span></button>
-        <button id="find" hidden>Find by roll no.</button>
         <button id="clear" hidden>Clear roster</button>
       </div>
     </div>
@@ -96,7 +102,7 @@
         <span id="range" aria-live="polite"></span>
         <div class="tools"><button id="prev">← Prev</button><button id="next">Next →</button></div>
       </div>
-      <div class="note" id="privacy" hidden>Only students with a score are ranked here. The <a id="named" target="_blank" rel="noopener">class rank list ↗</a> may include additional students in <b id="code"></b> who are awaiting grades.</div>
+      <div class="note" id="privacy" hidden>Only students with a reported score are included in the distribution.</div>
       <details>
         <summary>How are scores and ranks calculated?</summary>
         <p>ResultHub NSUT provides individual results on demand. The cards, score rankings and charts use a separate ResultHub Delhi snapshot. The two sources can cover different students or semesters. Check your university marksheet for official grades.</p>
@@ -115,7 +121,7 @@
   </main>
   <footer class="wrap flex">
     <span>Built by <b>Aryan Sahu</b></span>
-    <span>Statistics updated <time id="updated"></time> · <a href="https://www.resulthubdtu.com/Results" target="_blank" rel="noopener">ResultHub Delhi ↗</a></span>
+    <span>Data from ResultHub NSUT &amp; ResultHub Delhi · Statistics updated <time id="updated"></time></span>
   </footer>
   <dialog id="viewer" aria-labelledby="viewerTitle">
     <div class="flex">
@@ -133,29 +139,28 @@
     <input hidden type="file" id="file" multiple accept=".csv,.tsv,.html,.htm" autocomplete="off">
     <p id="issue" role="alert"></p>
     <h3>Using a saved class page</h3>
-    <p>Open the <a id="external" target="_blank" rel="noopener">class list ↗</a> on a computer. Leave it on Cumulative and save the page with Ctrl+S or ⌘S. Select “Webpage, HTML only”, then open the saved file above.</p>
+    <p>If you already have a class list saved as an HTML file, choose the original file above.</p>
     <h3>Using a spreadsheet</h3>
     <p>Save as CSV with Name, Roll No, Branch and CGPA or semester columns. <span id="defaultYear"></span> <a href="roster-template.csv" download>Download template</a></p>
     <small>Remembering a class replaces its saved copy. Other classes stay available. Use Forget all to remove saved rosters from this browser. Files on your device are unaffected.</small>
   </dialog>
   <dialog id="profile" aria-labelledby="personName">
     <button id="closeProfile" aria-label="Close">×</button>
+    <p class="eyebrow">NSUT Pulse · Student report</p>
     <h2 id="personName"></h2>
     <p id="personInfo"></p>
+    <div id="performance" hidden>
+      <div id="metrics"></div>
+      <h3>Semester progress</h3>
+      <div id="progress"></div>
+      <p id="benchmark"></p>
+    </div>
     <dl id="grades"></dl>
     <small id="profileMode">Private roster</small>
-  </dialog>
-  <dialog id="dialog" aria-labelledby="dialogTitle">
-    <button id="close" aria-label="Close">×</button>
-    <p class="eyebrow" id="context"></p>
-    <h2 id="dialogTitle">Find a student</h2>
-    <p>Enter the full NSUT roll number to open the student's semester grades and CGPA on ResultHub Delhi.</p>
-    <form id="report" autocomplete="off">
-      <label>Roll number<input id="roll" name="roll" autofocus required maxlength="20" pattern="[a-zA-Z0-9]{6,20}" placeholder="Enter roll number"></label>
-      <button class="primary" type="submit">Open student report ↗</button>
-    </form>
-    <p>Searching by name? <a id="byName" target="_blank" rel="noopener">Open the class list ↗</a></p>
-    <small>NSUT Pulse does not store your roll number.</small>
+    <div class="tools reportActions">
+      <a id="goBranch" hidden>View branch</a>
+      <button id="printReport">Print / Save PDF</button>
+    </div>
   </dialog>
   <script src="stats.js"></script>
   <script src="roster.js"></script>

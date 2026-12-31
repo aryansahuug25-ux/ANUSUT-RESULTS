@@ -16,7 +16,7 @@ function route(code='') {
   return '#' + [year.value, term.value==='-1'?'cgpa':'sem'+(+term.value+1), code].filter(Boolean).join('/')
 }
 
-let publicView='', analysis=false
+let publicView='', analysis=false, classQuery=''
 function selectTab(showAnalysis) {
   analysis=showAnalysis
   const live=!!publicView&&!analysis
@@ -29,19 +29,18 @@ function selectTab(showAnalysis) {
 el('studentsTab').onclick=()=>selectTab(false)
 el('analysisTab').onclick=()=>selectTab(true)
 function showLeaderboard() {
-  const live=(!activeClass && !leaving) ? Leaderboard.link(year.value,branch) : null
+  const live=(!activeClass && !leaving) ? Leaderboard.filters(year.value,branch) : null
   const id=live?year.value+'/'+branch:''
   if(publicView!==id)analysis=false
   publicView=id
   el('summaryIntro').hidden=!live
-  if(live)el('source').href=live.url
   selectTab(analysis)
-  LiveResults.open(live?{...live,label:live.combined?'BT + BS':branch,year:year.value}:null,+term.value)
+  LiveResults.open(live?{...live,label:live.combined?'BT + BS':branch}:null,+term.value,branch==='All'?classQuery:'')
+  classQuery=''
 }
 
 function openView() {
   el('viewer').close()
-  el('dialog').close()
   el('profile').close()
   const [batch, selection, code] = location.hash.slice(1).split('/')
   year.value = Object.hasOwn(results,batch) ? batch : [...privateClasses.keys()].sort().at(-1) || year.options[0].value
@@ -55,17 +54,19 @@ function openView() {
     if(selection==='sem'+(i+1)) term.value=i
   })
   summary = terms.at(+term.value)
-  branch = summary.slice(1).find(row=>row[0]===code)?.[0]
+  branch = !activeClass&&code==='All'?'All':summary.slice(1).find(row=>row[0]===code)?.[0]
   namedView=!!(branch && activeClass)
   metric = term.value==='-1'?'CGPA':'SGPA'
-  const source = 'https://www.resulthubdtu.com/NSUT/Results/'+year.value
-  for (const id of ['source','named','byName','external']) el(id).href=source
-  el('title').textContent=branch ? branch+' results' : 'Results dashboard'
+  el('source').href=branch==='All'?route():route('All')
+  el('source').textContent=branch==='All'?'Branches':'Class ranks'
+  el('title').textContent=branch==='All'?'Class of '+year.value+' rankings':branch ? branch+' results' : 'Results dashboard'
   document.title = el('title').textContent+' · '+year.value+' | NSUT Pulse'
   el('heading').textContent=namedView?'Student results':branch?'Score rankings':'Branch comparison'
   el('back').href=route()
   el('help').textContent=branch?'Ranked by '+metric+'. Tied scores share a rank.':'Select a branch for live names, roll numbers and results.'
-  el('code').textContent=branch||''
+  el('finder').hidden=!!branch||!!activeClass
+  el('finderHint').textContent='Search the class of '+year.value+' and compare each semester with the branch median.'
+  el('roll').value=''
   if(activeClass) el('help').textContent=namedView?'Select a name to see all semester grades.':'Choose a branch to see names, roll numbers and scores from your file.'
   for (const id of ['back','distribution']) el(id).hidden=!branch
   el('privacy').hidden=!branch||namedView
@@ -73,9 +74,8 @@ function openView() {
   el('clear').hidden=!privateClasses.size&&!hasSaved
   el('clear').textContent=hasSaved?'Forget all':'Clear roster'
   el('clear').title=hasSaved?'Remove all rosters from this browser and tab':'Close the roster in this tab'
-  el('find').hidden=!branch||!!privateClasses.size
   el('lookup').lastChild.textContent=activeClass?(branch?'Search roster':'Search branches'):'Find student'
-  el('source').hidden=!!privateClasses.size
+  el('source').hidden=!!activeClass
   el('accessTitle').textContent=activeClass?'Private roster · Class of '+year.value:'Private files'
   el('accessHint').textContent=activeClass?
     (namedView?activeClass.groups.get(branch).length+' in '+branch:activeClass.students.length+' students')+' · '+memoryLabel(activeClass):
@@ -112,7 +112,15 @@ function openView() {
 }
 
 function buildRanking(total) {
-  const pairs=namedView?[]:frequencies[year.value].at(+term.value)[branch]
+  const groups=namedView?null:frequencies[year.value].at(+term.value)
+  let pairs=namedView?[]:groups[branch]
+  if(branch==='All'&&groups){
+    const counts=new Map()
+    for(const values of Object.values(groups)){
+      for(let i=0;i<values.length;i+=2)counts.set(values[i],(counts.get(values[i])||0)+values[i+1])
+    }
+    pairs=[...counts].sort((a,b)=>b[0]-a[0]).flat()
+  }
   rankings=[]
   const bins=Array(10).fill(0)
   if(namedView){
@@ -188,6 +196,9 @@ el('rows').onclick=e=>{
   const person=e.target.closest('[data-person]')
   if(person) {
     const student=visible[+person.dataset.person][5]
+    el('performance').hidden=true
+    el('goBranch').hidden=true
+    el('grades').hidden=false
     el('profileMode').textContent='Private roster · '+memoryLabel(activeClass)
     el('personName').textContent=student.name
     el('personInfo').textContent=[student.roll,student.branch,'Class of '+student.year].join(' · ')
@@ -233,16 +244,17 @@ el('csv').onclick=()=>{
 
 el('showList').onclick=()=>{
   el('defaultYear').textContent='Without a Year column the class is '+year.value+'.'
-  el('external').textContent='class of '+year.value+' ↗'
   el('issue').textContent=''
   el('viewer').showModal()
 }
 el('dismiss').onclick=()=>el('viewer').close()
 el('closeProfile').onclick=()=>el('profile').close()
+el('printReport').onclick=()=>window.print()
+el('goBranch').onclick=()=>el('profile').close()
 function forgetProfile(){
-  for(const id of ['personName','personInfo','grades']) el(id).replaceChildren()
+  for(const id of ['personName','personInfo','grades','metrics','progress','benchmark','profileMode']) el(id).replaceChildren()
 }
-el('profile').onclose=forgetProfile
+el('profile').onclose=()=>{if(!el('profile').open)forgetProfile()}
 let loadVersion=0
 const rosterChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('ANUSUT-RESULTS.private.v1'):null
 function storageMessage(message=''){
@@ -357,8 +369,8 @@ async function restore(){
 }
 window.addEventListener('pagehide',()=>{leaving=true;clearTab()})
 window.addEventListener('pageshow',e=>{leaving=false;if(e.persisted)restore()})
-el('lookup').onclick=el('find').onclick=e=>{
-  if(publicView&&e.currentTarget===el('lookup')){
+el('lookup').onclick=()=>{
+  if(publicView){
     selectTab(false)
     el('liveQuery').focus()
     el('liveQuery').scrollIntoView({block:'center'})
@@ -369,16 +381,18 @@ el('lookup').onclick=el('find').onclick=e=>{
     query.scrollIntoView({block:'center'})
     return
   }
-  el('context').textContent='NSUT · Class of '+year.value
-  el('dialog').showModal()
+  el('roll').focus()
+  el('roll').scrollIntoView({block:'center'})
 }
-el('close').onclick=()=>el('dialog').close()
-el('dialog').onclose=()=>el('report').reset()
 el('report').onsubmit=e=>{
   e.preventDefault()
-  const roll=el('roll').value.toUpperCase()
-  window.open('https://www.resulthubdtu.com/NSUT/StudentProfile/'+year.value+'/'+encodeURIComponent(roll),'_blank','noopener,noreferrer')
-  el('dialog').close()
+  const text=el('roll').value.trim()
+  if(!text||activeClass||branch)return
+  const admission=text.match(/^(20\d\d)[a-z]{2,4}\d{3,}$/i)?.[1]
+  const batch=String(Number(admission)+4)
+  classQuery=text
+  location.hash=admission&&Object.hasOwn(results,batch)&&!privateClasses.has(batch)
+    ?'#'+batch+'/cgpa/All':route('All')
 }
 el('updated').dateTime=refreshed
 el('updated').textContent=new Date(refreshed+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})

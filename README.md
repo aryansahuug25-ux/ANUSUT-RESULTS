@@ -6,13 +6,15 @@ The dashboard covers NSUT graduating classes 2026–2029. Select a class, result
 
 ## Live student results
 
-Choose a public branch to see a native NSUT Pulse table with names, roll numbers, CGPA and semester results. Select a name to view available semester grades. No roster or embedded website is required.
+Choose **Class ranks** or open a branch to see names, roll numbers, CGPA and semester results. The homepage searches across the selected class. A full roll number can also identify its graduating class. A single match opens the report directly. Select a name from multiple matches to see the report. Searches and reports stay inside NSUT Pulse.
+
+Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
 
 The browser requests one page at a time from [ResultHub NSUT](https://www.resulthubnsut.com/result) using the admission year and branch code. Submitted searches go to that provider. Only the current page is held in memory, with no background roster download, student export or copies in the repository. ResultHub NSUT controls availability, ranks, percentiles, caching and grade updates.
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
-The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. The cards and analysis use a separate [ResultHub Delhi](https://www.resulthubdtu.com/Results) snapshot. The two sources can differ in coverage, timing and student counts. On a branch page, Find student focuses the live search. On the overview it opens the individual report lookup.
+The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. The cards and analysis use a separate ResultHub Delhi snapshot. The two sources can differ in coverage, timing and student counts. The Find student button focuses the current search box.
 
 ## Optional private roster
 
