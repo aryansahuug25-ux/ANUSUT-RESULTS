@@ -37,8 +37,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: gazettes.tmp
-          key: nsut-gazettes-v1-${{ github.run_id }}
-          restore-keys: nsut-gazettes-v1-
+          key: nsut-gazettes-v2-${{ github.run_id }}
+          restore-keys: nsut-gazettes-v2-
       - uses: actions/setup-python@v5
         if: ${{ !inputs.snapshot && github.event_name != 'push' }}
         with:
@@ -74,15 +74,16 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: gazettes.tmp
-          key: nsut-gazettes-v1-${{ github.run_id }}
+          key: nsut-gazettes-v2-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
   publish:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -92,6 +93,19 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v5
+        if: ${{ !inputs.snapshot }}
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: ${{ !inputs.snapshot }}
+        with:
+          python-version: '3.12'
+      - name: Prepare verified student histories
+        if: ${{ !inputs.snapshot }}
+        run: |
+          python -m pip install --only-binary=:all: pymupdf==1.26.7
+          python warm_history.py
       - name: Prepare university editions for the next visit
         if: ${{ !inputs.snapshot }}
         env:

@@ -35,6 +35,16 @@ export function buildScores(input,output,reports=[]) {
     }
     gazette[year+'-'+term]={file,ungraded}
   }
+  for(const {year,term,history} of reports){
+    if(!history)continue
+    assert.equal(term,history.terms)
+    assert.equal(summary[year].length,term+1)
+    assert.equal(history.rows[0][1]+history.ungraded,history.total)
+    assert.match(history.digest,/^[a-f0-9]{64}$/)
+    assert(history.total>=1500&&history.total<6000)
+    summary[year][term]=history.rows
+    counts[year][term]=history.frequency
+  }
   const db=new DatabaseSync(output)
   try{
     db.exec(`
@@ -136,7 +146,15 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     writeFileSync(join(dir,'layout-'+id+'.json'),JSON.stringify(layout))
   }
   const published=await publishedClasses(Object.keys(scores.results),dir,process.env)
-  const data={...scores,published}
+  const cohorts={}
+  for(const report of reports){
+    if(!report.history)continue
+    const {year}=report,{digest,total,terms}=report.history
+    const files=Array.from({length:terms},(_,i)=>scores.gazette[year+'-'+(i+1)].file)
+    writeFileSync(join(dir,'history-'+year+'.json'),JSON.stringify({year,digest,total,terms,files}))
+    cohorts[year]={digest,total,terms}
+  }
+  const data={...scores,published,cohorts}
   const js=Object.entries(data).map(([k,v])=>'const '+k+'='+JSON.stringify(v)).join('\n')
   writeFileSync(join(dir,'stats.js'),js+'\n')
   console.log('SQLite score database verified. Approved classes published:',Object.keys(published).length)

@@ -1,4 +1,4 @@
-"""Read public NSUT regular B.Tech gazettes. Emit only anonymous SGPA counts."""
+"""Build anonymous indexes from the regular public NSUT gazettes."""
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import argparse
@@ -13,6 +13,7 @@ import tempfile
 
 import pymupdf
 from gazette_layout import locate
+import history_data
 
 NOTICES = 'https://www.imsnsit.org/imsnsit/notifications.php'
 ARCHIVE = 'olddata=Archive%3A+Click+to+View+Old+Notices+%2F+Circulars'
@@ -74,44 +75,6 @@ def discover(known):
     print('Matched',len(found),'recent university reports.',flush=True)
 
 
-def parse(doc, year, term):
-    if not len(doc) or not any('SGPA' in p.get_text() for p in doc.pages(0,min(2,len(doc)))):
-        raise ValueError('no reliable text layer')
-    output=defaultdict(Counter)
-    ungraded=0
-    for page in doc:
-        words=page.get_text('words',flags=0)
-        text=' '.join(w[4] for w in words)
-        check(re.search(r'B\.?\s*Tech\.?\s*-\s*Semester\s*:\s*'+str(term)+r'\b',text,re.I),'unexpected semester header')
-        headers=[w for w in words if w[4]=='SGPA' and w[0]>900]
-        check(len(headers)==1,'missing SGPA column')
-        mid=(headers[0][0]+headers[0][2])/2
-        column=[w for w in words if abs((w[0]+w[2])/2-mid)<12 and w[1]>headers[0][1]]
-        # Read only the cohort and program prefix. No identity or subject data
-        # is used in the index, even when an older intake sits in the same room.
-        for w in words:
-            if w[0]>130:
-                continue
-            match=ROLL.fullmatch(w[4])
-            if not match or int(match[1])!=year-4:
-                continue
-            branch=BRANCH.get(match[2])
-            check(branch is not None,'unknown program')
-            if branch=='CS' and year==2027:
-                branch='CSE'
-            if branch=='VLSI' and year==2029:
-                branch='VSLI'
-            cells=[x[4] for x in column if abs(x[1]-w[1])<10]
-            check(len(cells)==1,'ambiguous grade alignment')
-            if cells[0] in ('RL','NA','--','AB'):
-                ungraded+=1
-                continue
-            check(re.fullmatch(r'(?:[0-9]|10)\.\d{2}',cells[0]) and float(cells[0])<=10,'unexpected grade')
-            output[branch][float(cells[0])]+=1
-    check(len(output)>=15 and sum(sum(c.values()) for c in output.values())>1500,'insufficient coverage')
-    return output,ungraded
-
-
 def summarize(groups):
     rows=[]
     freq={}
@@ -137,19 +100,17 @@ def read(task):
             with path.open('rb') as f:
                 check(f.read(5)==b'%PDF-','document not available')
             with pymupdf.open(path) as doc:
-                groups,ungraded=parse(doc,year,term)
-                try:
-                    info['layout']=locate(doc,year,term,identifier,ungraded+sum(sum(x.values()) for x in groups.values()))
-                except (ValueError,RuntimeError,IndexError):
-                    print(year,term,'no verified student text layout',flush=True)
-        rows,freq=summarize(groups)
-        info.update(rows=rows,frequency=freq,ungraded=ungraded)
-        print(year,term,'verified',rows[0][1],'scores,',ungraded,'ungraded',flush=True)
+                entries=history_data.extract(doc,year,term)
+                info.update(history_data.summarize_rows(year,entries))
+                if (year,term) not in ((2026,5),(2027,3),(2028,1)):
+                    info['layout']=locate(doc,year,term,identifier,len(entries))
+        print(year,term,'verified',len(entries),'entries',flush=True)
+        return info,entries
     except ValueError as error:
         print(year,term,'skipped:',str(error)[:75],flush=True)
     except (OSError,subprocess.SubprocessError,RuntimeError):
         print(year,term,'report unavailable',flush=True)
-    return info
+    return info,[]
 
 
 def main():
@@ -170,7 +131,13 @@ def main():
     if args.discover_only:
         return
     with ProcessPoolExecutor(max_workers=2) as pool:
-        reports=list(pool.map(read,[(item,args.local) for item in sorted(known.items(),reverse=True)]))
+        pairs=list(pool.map(read,[(item,args.local) for item in sorted(known.items(),reverse=True)]))
+    # Never serialize the source rows to the public cache.
+    reports=[r for r,_ in pairs]
+    for year in sorted({r['year'] for r in reports}):
+        data=sorted(((r,rows) for r,rows in pairs if r['year']==year),key=lambda pair:pair[0]['term'])
+        check([r['term'] for r,_ in data]==list(range(1,len(data)+1)) and all(rows for _,rows in data),'Incomplete semester series')
+        data[-1][0]['history']=history_data.metadata(year,[rows for _,rows in data])
     valid={(x['year'],x['term']) for x in reports if 'rows' in x}
     check(all((x['year'],x['term']) in valid for x in previous if 'rows' in x),
           'Missing previously verified reports. Keeping the prior publication.')
