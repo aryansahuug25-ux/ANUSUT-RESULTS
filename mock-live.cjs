@@ -11,7 +11,13 @@ module.exports=async (route)=>{
     rank:i+1,percentile:100-i*2.5,cgpa:9.643-i*.09,
     semesters:[{semester:1,sgpa:9.5-i*.07},{semester:2,sgpa:9.7-i*.09}]
   }))
-  const data=rows.filter(row=>!query||(row.name+' '+row.rollNo).includes(query.toUpperCase()))
-  const json={success:true,appliedFilters:{year,branch,query},data,pagination:{page,limit:20,total:data.length,totalPages:1}}
+  const matching=rows.filter(row=>!query||(row.name+' '+row.rollNo).includes(query.toUpperCase()))
+  const total=query?matching.length:branch?87:2112
+  const data=query?matching:Array.from({length:Math.min(20,total-20*(page-1))},(_,i)=>{
+    const index=20*(page-1)+i
+    if(index<rows.length)return rows[index]
+    return {...rows[i%rows.length],rank:index+1,name:'Test student '+(index+1),rollNo:year+(branch||'UCA')+'X'+index}
+  })
+  const json={success:true,appliedFilters:{year,branch,query},data,pagination:{page,limit:20,total,totalPages:Math.ceil(total/20)}}
   await route.fulfill({headers,json})
 }

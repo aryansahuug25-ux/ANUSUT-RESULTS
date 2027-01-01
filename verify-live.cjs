@@ -28,7 +28,7 @@ const base=process.argv[2]||'http://localhost:9044/'
      assert.equal(url.searchParams.get('year'),batch)
      assert.equal(url.searchParams.get('branch'),code)
      assert.equal(url.searchParams.get('page'),page)
-     const ok=await p.locator('#liveRows tr').evaluateAll((rows,code)=>rows.length>0&&rows.every(row=>{
+     const ok=await p.locator('#liveRows tr[data-loaded]').evaluateAll((rows,code)=>rows.length>0&&rows.every(row=>{
        const cells=Array.from(row.cells,c=>c.textContent.trim())
        return !!row.querySelector('button').textContent.trim()&&cells[2].includes(code)&&/\d/.test(cells[3])
      }),code)
@@ -42,7 +42,9 @@ const base=process.argv[2]||'http://localhost:9044/'
    assert(await p.locator('#profile').isVisible())
    assert(await p.locator('#progress i').count()>=1)
    await p.click('#closeProfile')
-   await p.click('#nextLive')
+   await p.fill('#rowNumber','21')
+   await p.click('#jumpForm button')
+   await p.waitForSelector('#liveRows tr:nth-child(21)[data-loaded]')
    await check('2025','UEE','2')
    await p.click('#back')
    await p.waitForSelector('[data-branch]')
@@ -54,6 +56,7 @@ const base=process.argv[2]||'http://localhost:9044/'
    await p.waitForFunction(()=>document.getElementById('liveLabel').textContent==='All branches'&&!!document.querySelector('#liveRows tr'))
    assert.equal(requests.length,4)
    assert.equal(requests.at(-1).searchParams.get('branch'),null)
+   assert.equal(await p.locator('#liveRows tr').count(),Number((await p.innerText('#liveCount')).replace(',','')))
    await p.locator('#liveRows button').first().click()
    assert(await p.locator('#profile').isVisible())
    const identifier=await p.locator('#liveRows tr:first-child td:nth-child(3)').textContent()

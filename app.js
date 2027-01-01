@@ -4,8 +4,7 @@ const year = el('year'), term = el('term'), query = el('query')
 const labels = ['Branch','Students','Low','Median','High']
 const icons = ['M4 18V9 M12 18V4 M20 18V12','M5 18L19 4M6 4H19V17','M5 5L19 19M6 19H19V6','M8 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8 M1 21q0-6 7-6t7 6M16 5q6 3 0 6M18 15q4 1 4 6']
 const fmt = x => x==null?'—':(Math.round((x+1e-10)*100)/100).toFixed(2)
-const pageSize = 25
-let branch, metric, summary, rankings, visible, page, key, dir
+let branch, metric, summary, rankings, visible, key, dir
 let privateClasses=new Map(), activeClass, namedView=false
 let hasSaved=false
 let leaving=false
@@ -96,7 +95,6 @@ function openView() {
   query.placeholder=namedView?'Name, roll no. or score':branch?'Filter by '+metric:'Search branch'
   query.setAttribute('aria-label',query.placeholder)
   query.inputMode=branch&&!namedView?'decimal':'search'
-  page=0
   key=branch?0:3
   dir=branch?1:-1
   const stats=branch?summary.find(row=>row[0]===branch):summary[0]
@@ -160,7 +158,7 @@ function scoreRow([rank,score,percentile,tied]) {
 }
 
 function personRow([rank,name,roll,score,percentile,person],i) {
-  return `<tr data-person="${page*pageSize+i}">
+  return `<tr data-person="${i}">
     <td>${rank==null?'—':'#'+rank}</td>
     <td><button type="button">${escapeHTML(name)}</button><small>${escapeHTML(roll)}</small>${person.duplicate?'<span class="duplicate">Repeated roll number</span>':''}</td>
     <td>${escapeHTML(roll)}</td><td>${score==null?'—':scoreText(score)}</td>
@@ -169,7 +167,7 @@ function personRow([rank,name,roll,score,percentile,person],i) {
 }
 function render() {
   const search=query.value.trim().toUpperCase()
-  const columns=namedView?['Rank','Name','Roll number',metric,'Percentile']:branch?['Branch rank',metric,'Percentile']:labels
+  const columns=namedView?['Rank','Name','Roll number',metric,'Percentile']:branch?[branch==='All'?'Class rank':'Branch rank',metric,'Percentile']:labels
   const rows=namedView?rankings.filter(([,name,roll,score])=>name.toUpperCase().includes(search)||roll.includes(search)||(score!=null&&scoreText(score).startsWith(search))):
     branch?rankings.filter(row=>scoreText(row[1]).startsWith(search)):
     summary.slice(1).filter(row=>row[0].includes(search))
@@ -182,15 +180,10 @@ function render() {
     <th scope="col" aria-sort="${key===i?dir===1?'ascending':'descending':'none'}">
       <button data-index="${i}">${label} ${key===i?dir===1?'↑':'↓':'↕'}</button>
     </th>`).join('')+(namedView?'':'<th>'+(branch?metric:'Score range')+' · 0 – 10</th>')
-  const start=page*pageSize
-  const subset=branch?visible.slice(start,start+pageSize):visible
-  el('rows').innerHTML=subset.map(namedView?personRow:branch?scoreRow:branchRow).join('')||
+  el('rows').innerHTML=visible.map(namedView?personRow:branch?scoreRow:branchRow).join('')||
     '<tr><td colspan="'+columns.length+'">No matching '+(namedView?'student':branch?'score':'branch')+'</td>'+(namedView?'':'<td></td>')+'</tr>'
+  el('scoreViewport').scrollTop=0
   el('csv').disabled=!visible.length
-  el('pager').hidden=!branch||visible.length<=pageSize
-  el('range').textContent=(start+1)+'–'+(start+subset.length)+' of '+visible.length
-  el('prev').disabled=page===0
-  el('next').disabled=start+pageSize>=visible.length
 }
 el('rows').onclick=e=>{
   const person=e.target.closest('[data-person]')
@@ -223,17 +216,9 @@ el('head').onclick=e=>{
   const i=+e.target.dataset.index
   dir=i===key?-dir:i?-1:1
   key=i
-  page=0
   render()
   el('head').querySelectorAll('button')[key].focus({preventScroll:true})
 }
-function changePage(step){
-  page+=step
-  render()
-  el('heading').scrollIntoView({block:'start'})
-}
-el('prev').onclick=()=>changePage(-1)
-el('next').onclick=()=>changePage(1)
 el('csv').onclick=()=>{
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([[labels,...visible].map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}))
@@ -403,7 +388,7 @@ year.onchange=()=>{
   location.hash='#'+year.value+'/'+result
 }
 term.onchange=()=>{location.hash=route(branch)}
-query.oninput=()=>{page=0;render()}
+query.oninput=render
 window.onhashchange=()=>{
   openView()
   window.scrollTo(0,0)

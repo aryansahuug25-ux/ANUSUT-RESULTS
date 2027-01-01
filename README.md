@@ -10,7 +10,7 @@ Choose **Class ranks** or open a branch to see names, roll numbers, CGPA and sem
 
 Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
 
-The browser requests one page at a time from [ResultHub NSUT](https://www.resulthubnsut.com/result) using the admission year and branch code. Submitted searches go to that provider. Only the current page is held in memory, with no background roster download, student export or copies in the repository. ResultHub NSUT controls availability, ranks, percentiles, caching and grade updates.
+The full list appears as one scrollable table. Scroll or use **Jump to row** to move directly to any position, including the last entry. Row numbers refer to positions, so students with tied ranks still have separate rows. The browser loads live details from [ResultHub NSUT](https://www.resulthubnsut.com/result) in groups of 20 as they come into view. It keeps visited rows in memory for the current list and clears them when you navigate away or run a new search. Submitted searches go to that provider. Score analysis and private rosters show all their rows immediately.
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 

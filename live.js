@@ -1,13 +1,14 @@
 'use strict'
 
-// Only keep the current page in memory. Compute comparisons from aggregate
-// medians and discard individual results on navigation.
+// Reserve a row for every result. Fill the visible range on demand and
+// discard the in-memory list on a new search or navigation.
 const LiveResults=(()=>{
   const byId=id=>document.getElementById(id)
   const input=byId('liveQuery')
   const body=byId('liveRows')
   const endpoint='https://api.resulthubnsut.com/api/nsut/filter'
-  let source=null, selectedTerm=-1, currentPage=1, search='', pending=null, entries=[]
+  const viewport=byId('liveViewport')
+  let source=null, selectedTerm=-1, search='', pending=null, list=null
   const grade=(value,places=2)=>value==null?'—':value.toFixed(places)
   const number=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v)
   const score=v=>{
@@ -100,12 +101,15 @@ const LiveResults=(()=>{
     byId('profile').showModal()
   }
 
-  function render(){
+  function render(page,entries){
     const latest=selectedTerm===-1
     byId('sgpaLabel').textContent=latest?'Latest SGPA':'Sem '+(selectedTerm+1)+' SGPA'
-    body.replaceChildren()
-    for(const student of entries){
-      const tr=node('tr')
+    const offset=(page-1)*list.limit
+    for(const [i,student] of entries.entries()){
+      const tr=list.slots[offset+i]
+      tr.replaceChildren()
+      tr.classList.remove('waiting','unavailable')
+      tr.dataset.loaded='true'
       const nameCell=node('td')
       const button=node('button',student.name)
       button.type='button'
@@ -120,7 +124,6 @@ const LiveResults=(()=>{
       const rank=search?'·':student.rank==null?'—':'#'+student.rank
       tr.append(node('td',rank),nameCell,
         node('td',student.roll),node('td',grade(student.cgpa,3)),sgpa,node('td',percentile))
-      body.append(tr)
     }
   }
 
@@ -129,21 +132,104 @@ const LiveResults=(()=>{
     byId('liveStatus').textContent=message
     byId('retry').hidden=!retry
     byId('liveTable').hidden=!!message
-    byId('livePager').hidden=!!message
+    byId('listTools').hidden=!!message||!list||list.total<=list.limit
   }
   function cancel(){
     pending?.abort()
     pending=null
-    entries=[]
+    if(list){
+      list.observer.disconnect()
+      clearTimeout(list.timer)
+      list=null
+    }
     body.replaceChildren()
+    byId('rowNumber').value=''
+    byId('listTools').hidden=true
+    byId('retryRange').hidden=true
     byId('liveCount').textContent=''
     byId('live').removeAttribute('aria-busy')
   }
 
-  async function request(page){
+  function schedule(){
+    if(!list)return
+    clearTimeout(list.timer)
+    list.timer=setTimeout(loadVisible,80)
+  }
+
+  function loadVisible(){
+    if(!list||pending||byId('live').hidden||!list.visible.size)return
+    const first=Math.min(...list.visible),last=Math.max(...list.visible)
+    const formatted=list.total.toLocaleString('en-US')
+    byId('liveRange').textContent='Rows '+(first+1)+'–'+(last+1)+' of '+formatted
+    for(let page=Math.floor(first/list.limit)+1;page<=Math.floor(last/list.limit)+1;page++){
+      if(!list.pages.has(page)&&!list.failed.has(page)){
+        request(page)
+        break
+      }
+    }
+  }
+
+  function reserve(meta){
+    const state={limit:meta.limit,total:meta.total,pages:new Map(),failed:new Set(),
+      visible:new Set(),slots:[],timer:null}
+    list=state
+    const fragment=document.createDocumentFragment()
+    for(let i=0;i<state.total;i++){
+      const row=node('tr')
+      row.className='waiting'
+      row.dataset.index=i
+      const cell=node('td')
+      cell.colSpan=6
+      cell.setAttribute('aria-label','Result '+(i+1)+' loading')
+      row.append(cell)
+      state.slots.push(row)
+      fragment.append(row)
+    }
+    body.replaceChildren(fragment)
+    viewport.scrollTop=0
+    byId('rowNumber').max=state.total
+    byId('liveRange').textContent=state.total.toLocaleString('en-US')+' entries'
+    state.observer=new IntersectionObserver(changes=>{
+      if(list!==state)return
+      for(const change of changes){
+        const i=Number(change.target.dataset.index)
+        if(change.isIntersecting)state.visible.add(i)
+        else state.visible.delete(i)
+      }
+      schedule()
+    },{root:viewport,rootMargin:'-42px 0px 0px'})
+    for(const row of state.slots)state.observer.observe(row)
+  }
+
+  function failedPage(page){
+    list.failed.add(page)
+    byId('retryRange').hidden=false
+    const start=(page-1)*list.limit
+    const end=Math.min(start+list.limit,list.total)
+    for(const row of list.slots.slice(start,end)){
+      row.classList.add('unavailable')
+      row.cells[0].removeAttribute('aria-label')
+      row.cells[0].textContent='Row '+(+row.dataset.index+1)+' temporarily unavailable'
+    }
+  }
+  byId('retryRange').onclick=()=>{
+    if(!list)return
+    for(const page of list.failed){
+      const start=(page-1)*list.limit
+      for(const row of list.slots.slice(start,start+list.limit)){
+        row.classList.remove('unavailable')
+        row.cells[0].textContent=''
+      }
+    }
+    list.failed.clear()
+    byId('retryRange').hidden=true
+    schedule()
+  }
+
+  async function request(page=1){
     if(!source)return
-    cancel()
-    currentPage=page
+    if(page===1)cancel()
+    else if(!list||pending)return
     const controller=new AbortController()
     pending=controller
     const timeout=setTimeout(()=>controller.abort(),15000)
@@ -155,7 +241,7 @@ const LiveResults=(()=>{
     byId('live').setAttribute('aria-busy','true')
     byId('rankLabel').textContent=search?'Match':'Rank'
     byId('liveTable').classList.toggle('filtered',!!search)
-    notice('Loading '+source.label+' results…')
+    if(page===1)notice('Loading results…')
     try{
       const response=await fetch(url,{
         signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'
@@ -165,30 +251,31 @@ const LiveResults=(()=>{
       if(pending!==controller)return
       const {pagination:meta,appliedFilters:filters,data}=result
       if(!result.success||!Array.isArray(data)||String(filters?.year)!==source.batch||filters.branch!==source.code||
-         meta?.page!==page||!Number.isInteger(meta.total)||meta.total<0||!Number.isInteger(meta.limit)||meta.limit<1||
-         data.length>meta.limit)throw new Error('Unexpected response')
+         meta?.page!==page||!Number.isInteger(meta.total)||meta.total<0||meta.total>20000||
+         !Number.isInteger(meta.limit)||meta.limit<1||
+         (list&&(meta.limit!==list.limit||meta.total!==list.total))||
+         data.length!==Math.min(meta.limit,meta.total-(page-1)*meta.limit))throw new Error('Unexpected response')
       const rows=data.map(row=>normalize(row,source))
-      entries=rows
       byId('liveCount').textContent=meta.total.toLocaleString('en-US')
       if(!rows.length){
         notice(search?'No match in this '+(source.code?'branch':'class')+'. Check the name, roll number or graduating year.':'No published results yet.')
         return
       }
-      const start=(page-1)*meta.limit
-      byId('liveRange').textContent=(start+1)+'–'+(start+rows.length)+' of '+meta.total
-      byId('prevLive').disabled=page===1
-      byId('nextLive').disabled=start+rows.length>=meta.total
-      render()
+      if(page===1)reserve(meta)
+      list.pages.set(page,rows)
+      render(page,rows)
       notice('')
       if(search&&page===1&&meta.total===1&&!byId('viewer').open&&!byId('live').hidden)profile(rows[0])
     }catch{
       if(pending!==controller)return
-      notice('Live results are temporarily unavailable. Please try again.',true)
+      if(page===1)notice('Live results are temporarily unavailable. Please try again.',true)
+      else failedPage(page)
     }finally{
       clearTimeout(timeout)
       if(pending===controller){
         pending=null
         byId('live').removeAttribute('aria-busy')
+        schedule()
       }
     }
   }
@@ -196,7 +283,7 @@ const LiveResults=(()=>{
   function open(config,term,initialQuery=''){
     selectedTerm=term
     if(config && source?.year===config.year && config.code===source.code && config.label===source.label){
-      render()
+      if(list)for(const [page,rows] of list.pages)render(page,rows)
       return
     }
     cancel()
@@ -222,12 +309,16 @@ const LiveResults=(()=>{
   }
   byId('resetLive').onclick=reset
   input.onsearch=()=>{if(!input.value&&search)reset()}
-  byId('retry').onclick=()=>request(currentPage)
-  function flip(step){
-    request(currentPage+step)
-    byId('live').scrollIntoView({block:'start'})
+  byId('retry').onclick=()=>request()
+  byId('jumpForm').onsubmit=e=>{
+    e.preventDefault()
+    const row=list?.slots[byId('rowNumber').valueAsNumber-1]
+    if(!row)return
+    const header=byId('liveTable').tHead.getBoundingClientRect().height
+    viewport.scrollTop+=row.getBoundingClientRect().top-viewport.getBoundingClientRect().top-header
+    viewport.scrollIntoView({block:'nearest'})
+    viewport.focus({preventScroll:true})
+    row.animate([{backgroundColor:'#bceee4'},{backgroundColor:'transparent'}],{duration:1800})
   }
-  byId('prevLive').onclick=()=>flip(-1)
-  byId('nextLive').onclick=()=>flip(1)
   return {open}
 })()

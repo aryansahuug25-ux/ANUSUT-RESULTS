@@ -49,7 +49,7 @@ article:nth-child(3) svg{background:#fff1e8;color:#cc6730}
 section{margin-top:22px;overflow:hidden}
 .section-head{padding:22px 24px;gap:16px}
 h2{font-size:21px;letter-spacing:-.65px}
-small,.hint,footer,details,.note,#pager{color:var(--muted);font-size:14px}
+small,.hint,footer,details,.note{color:var(--muted);font-size:14px}
 .hint{margin-top:3px}
 #count,#liveCount{background:#edf3f6;display:inline-block;padding:2px 8px;border-radius:8px;margin-left:5px;letter-spacing:0;vertical-align:2px}
 #liveCount:empty{display:none}
@@ -76,7 +76,7 @@ tr[data-branch]:hover a{background:var(--teal);color:white}
 .bin b{color:#22435b;font-size:13px}
 .bin i{display:block;background:#9bdcd3;border-radius:5px 5px 0 0;margin:6px 0}
 .peak i{background:#008679}
-details,#pager,.note{padding:18px 24px;line-height:1.65;border-top:1px solid var(--border)}
+details,.note{padding:18px 24px;line-height:1.65;border-top:1px solid var(--border)}
 details p{margin-top:10px;max-width:90ch}
 summary{cursor:pointer;font-weight:600}
 footer.wrap{padding:26px 0 36px}
@@ -101,7 +101,23 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #liveQuery{width:220px}
 #liveSearch{gap:7px}
 #liveNotice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:150px;padding:22px;line-height:1.6;color:var(--muted);border-top:1px solid var(--border)}
-#livePager{padding:16px 22px;border-top:1px solid var(--border)}
+#listTools{padding:10px 22px;background:#f4faf9;border-top:1px solid var(--border)}
+#jumpForm{gap:8px}
+#rowNumber{width:80px;min-height:34px;padding:6px 8px}
+#jumpForm button{min-height:34px;padding:5px 13px;color:var(--teal)}
+.tableScroll{max-height:76vh;max-height:76dvh;overflow:auto;scrollbar-color:#84afa9 #edf4f4}
+.tableScroll:focus-visible{outline-offset:-3px}
+.tableScroll thead{position:sticky;top:0;z-index:1;box-shadow:0 1px var(--border)}
+.tableScroll tr{scroll-margin-top:55px}
+#liveTable{table-layout:fixed}
+#liveTable:not(.filtered) th:first-child{width:10%}
+#liveTable th:nth-child(2){width:32%}
+#liveTable th:nth-child(3){width:19%}
+#liveTable th:nth-child(4){width:11%}
+#liveTable th:nth-child(5){width:15%}
+#liveTable tbody tr.waiting{cursor:default}
+#liveTable tbody tr.waiting td{display:table-cell;text-align:left;height:54px;padding:6px 20px}
+#liveTable tr.waiting:not(.unavailable) td:before{content:"";display:block;height:12px;border-radius:4px;background:linear-gradient(to right,#eef3f6 4%,transparent 4% 10%,#eef3f6 10% 30%,transparent 30% 42%,#eef3f6 42% 53%,transparent 53% 68%,#eef3f6 68% 75%,transparent 75% 87%,#eef3f6 87% 95%,transparent 95%)}
 #liveTable :is(th,td){width:auto;text-align:right;padding:14px 20px}
 #liveTable :is(th,td):nth-child(-n+3){text-align:left}
 #liveTable tr td:nth-child(2){max-width:300px;overflow-wrap:anywhere}
@@ -194,9 +210,17 @@ main:has(.people) .search input{width:240px}
  #liveTable :is(th,td){font-size:12px;padding:12px 7px}
  #liveTable tr td:nth-child(2){width:42%;max-width:38vw}
  #liveTable th{white-space:normal}
- #livePager,#live .note{padding:12px}
- #livePager small{font-size:12px}
- #livePager button{padding:7px;min-height:34px}
+ #listTools,#live .note{padding:9px 12px}
+ #listTools{gap:6px}
+ #listTools small,#jumpForm label{font-size:12px}
+ #jumpForm{gap:5px}
+ #rowNumber{width:60px}
+ #jumpForm button{padding:5px 9px}
+ #liveTable:not(.filtered) th:first-child{width:15%}
+ #liveTable th:nth-child(2){width:43%}
+ #liveTable th:nth-child(4){width:19%}
+ #liveTable th:nth-child(5){width:23%}
+ #liveTable tbody tr.waiting td{height:63px}
  main:has(#live:not([hidden])) .title{gap:9px}
  main:has(#live:not([hidden])) #back{margin-top:9px}
  main:has(#live:not([hidden])) h1{font-size:26px;margin-top:0}
@@ -243,7 +267,7 @@ main:has(.people) .search input{width:240px}
  label{flex:1;min-width:0}select,input{width:100%;min-width:0;font-size:14px;padding:10px 7px}
  #cards{gap:10px}article{padding:14px;font-size:13px}article b{font-size:26px}article svg{width:27px;height:27px;padding:5px;top:auto;bottom:16px;right:10px}
  td,th{font-size:13px;padding:14px 6px}th button{font-size:12px}td a{padding:5px 6px;gap:4px}
- .section-head,details,.note,#pager{padding:16px}
+ .section-head,details,.note{padding:16px}
  button{padding:9px 11px;font-size:13px}
  .tools{gap:8px}footer.wrap{font-size:13px;gap:6px}
  #chart{gap:3px;padding:0 10px 12px}.bin,.bin b{font-size:10px}
