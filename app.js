@@ -22,6 +22,7 @@ function selectTab(showAnalysis) {
   el('studentsTab').setAttribute('aria-pressed',String(live))
   el('analysisTab').setAttribute('aria-pressed',String(analysis))
   el('live').hidden=!live
+  if(live)LiveResults.resume()
   el('scores').hidden=live
   el('distribution').hidden=live||!branch
 }

@@ -10,7 +10,11 @@ Choose **Class ranks** or open a branch to see names, roll numbers, CGPA and sem
 
 Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
 
-The full list appears as one scrollable table. Scroll or use **Jump to row** to move directly to any position, including the last entry. Row numbers refer to positions, so students with tied ranks still have separate rows. The browser loads live details from [ResultHub NSUT](https://www.resulthubnsut.com/result) in groups of 20 as they come into view. It keeps visited rows in memory for the current list and clears them when you navigate away or run a new search. Submitted searches go to that provider. Score analysis and private rosters show all their rows immediately.
+Opening a branch or **Class ranks** starts loading the entire selection. A progress bar shows how many results have arrived. The table appears with every student together as soon as the count is complete. Scrolling and **Jump to row** work immediately, even for the last entry. Row numbers refer to positions, so students with tied ranks still have separate rows.
+
+[ResultHub NSUT](https://www.resulthubnsut.com/result) serves 20 records per request. The browser requests one page at a time for the current view, with at least 300 ms between requests. A whole class can take a minute or longer. Switching to another tab or **Score analysis** pauses further requests. Returning resumes them. If a page fails, **Retry** continues from that page. If the total changes, retrying starts a fresh list.
+
+Live results stay in memory for the current view. After the full list loads, searches and semester changes work locally. Homepage lookups and searches submitted before loading finishes go directly to the provider for matching results. Leaving the selection clears the list. GitHub Pages hosts no student roster.
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
@@ -50,6 +54,6 @@ node verify-remember.cjs
 node verify-live.cjs
 ```
 
-All browser tests accept the published site URL as their first argument. The dashboard and private tests use a simulated lookup and synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test checks filters and field presence on two real ResultHub NSUT pages without recording student data.
+All browser tests accept the published site URL as their first argument. The dashboard test checks every field before scrolling in a simulated class of 2,112 and a branch of 87, including recovery from a failed request. The private tests use synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test checks a small multi-page branch and a single lookup without recording student data.
 
 Built by Aryan Sahu. Independent project, unaffiliated with the university or the two results providers.

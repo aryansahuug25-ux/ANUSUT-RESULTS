@@ -100,7 +100,8 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 .switch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #152c4c17;color:var(--teal)}
 #liveQuery{width:220px}
 #liveSearch{gap:7px}
-#liveNotice{display:flex;align-items:center;justify-content:center;gap:12px;min-height:150px;padding:22px;line-height:1.6;color:var(--muted);border-top:1px solid var(--border)}
+#liveNotice{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:150px;padding:22px;line-height:1.6;color:var(--muted);border-top:1px solid var(--border)}
+#listProgress{width:min(100%,320px);height:9px;accent-color:var(--teal)}
 #listTools{padding:10px 22px;background:#f4faf9;border-top:1px solid var(--border)}
 #jumpForm{gap:8px}
 #rowNumber{width:80px;min-height:34px;padding:6px 8px}
@@ -115,9 +116,6 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #liveTable th:nth-child(3){width:19%}
 #liveTable th:nth-child(4){width:11%}
 #liveTable th:nth-child(5){width:15%}
-#liveTable tbody tr.waiting{cursor:default}
-#liveTable tbody tr.waiting td{display:table-cell;text-align:left;height:54px;padding:6px 20px}
-#liveTable tr.waiting:not(.unavailable) td:before{content:"";display:block;height:12px;border-radius:4px;background:linear-gradient(to right,#eef3f6 4%,transparent 4% 10%,#eef3f6 10% 30%,transparent 30% 42%,#eef3f6 42% 53%,transparent 53% 68%,#eef3f6 68% 75%,transparent 75% 87%,#eef3f6 87% 95%,transparent 95%)}
 #liveTable :is(th,td){width:auto;text-align:right;padding:14px 20px}
 #liveTable :is(th,td):nth-child(-n+3){text-align:left}
 #liveTable tr td:nth-child(2){max-width:300px;overflow-wrap:anywhere}
@@ -220,7 +218,6 @@ main:has(.people) .search input{width:240px}
  #liveTable th:nth-child(2){width:43%}
  #liveTable th:nth-child(4){width:19%}
  #liveTable th:nth-child(5){width:23%}
- #liveTable tbody tr.waiting td{height:63px}
  main:has(#live:not([hidden])) .title{gap:9px}
  main:has(#live:not([hidden])) #back{margin-top:9px}
  main:has(#live:not([hidden])) h1{font-size:26px;margin-top:0}
