@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,6 +32,22 @@ jobs:
       - name: Refresh score frequencies
         if: ${{ !inputs.snapshot }}
         run: node refresh.mjs
+      - name: Restore latest validated anonymous gazette snapshot
+        if: ${{ !inputs.snapshot }}
+        uses: actions/cache/restore@v4
+        with:
+          path: gazettes.tmp
+          key: nsut-gazettes-v1-${{ github.run_id }}
+          restore-keys: nsut-gazettes-v1-
+      - uses: actions/setup-python@v5
+        if: ${{ !inputs.snapshot && github.event_name != 'push' }}
+        with:
+          python-version: '3.12'
+      - name: Check NSUT notices and refresh university SGPA distributions
+        if: ${{ !inputs.snapshot && github.event_name != 'push' }}
+        run: |
+          python -m pip install --only-binary=:all: pymupdf==1.26.7
+          python gazette.py
       - name: Verify all rankings and prepare public files
         run: |
           node --check app.js
@@ -53,6 +69,12 @@ jobs:
         run: |
           node database.mjs
           node validate.mjs dist/stats.js
+      - name: Preserve verified public statistics for code-only deployments
+        if: ${{ !inputs.snapshot && github.event_name != 'push' }}
+        uses: actions/cache/save@v4
+        with:
+          path: gazettes.tmp
+          key: nsut-gazettes-v1-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

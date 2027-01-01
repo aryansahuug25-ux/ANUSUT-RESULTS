@@ -1,13 +1,13 @@
 // Build a read-only database and the small browser index from the same data.
 // This database only accepts aggregate statistics, never individual records.
 import {DatabaseSync} from 'node:sqlite'
-import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {publishedClasses} from './published-classes.mjs'
 
-export function buildScores(input,output) {
+export function buildScores(input,output,reports=[]) {
   const lines=readFileSync(input,'utf8').trim().split(/\r?\n/)
   const [summary,counts,stamp]=['results','frequencies','refreshed'].map((name,i)=>{
     const prefix='const '+name+'='
@@ -15,6 +15,26 @@ export function buildScores(input,output) {
     return JSON.parse(lines[i].slice(prefix.length))
   })
   assert.match(stamp,/^\d{4}-\d{2}-\d{2}$/)
+  const gazette={}
+  for(const {year,term,file,rows,frequency,ungraded} of reports.slice().sort((a,b)=>a.term-b.term)){
+    assert(Object.hasOwn(summary,year)&&Number.isInteger(term)&&term>=1&&term<=8)
+    assert.match(file,/^[\w-]{15,80}$/)
+    if(!rows)continue
+    const terms=summary[year], i=term-1
+    assert(i<terms.length,'Missing preceding semester')
+    if(i<terms.length-1){
+      const previous=terms[i]
+      assert(rows[0][1]>=previous[0][1]*.95,'University report is incomplete')
+      const programs=new Set(rows.map(r=>r[0]))
+      assert(previous.every(([code])=>programs.has(code)||(year===2028&&code==='BS'&&programs.has('BT'))),'Missing program')
+      terms[i]=rows
+      counts[year][i]=frequency
+    }else{
+      terms.splice(i,0,rows)
+      counts[year].splice(i,0,frequency)
+    }
+    gazette[year+'-'+term]={file,ungraded}
+  }
   const db=new DatabaseSync(output)
   try{
     db.exec(`
@@ -23,7 +43,10 @@ export function buildScores(input,output) {
       DROP TABLE IF EXISTS frequency;
       DROP TABLE IF EXISTS summary;
       DROP TABLE IF EXISTS snapshot;
+      DROP TABLE IF EXISTS gazette;
       CREATE TABLE snapshot(updated TEXT NOT NULL) STRICT;
+      CREATE TABLE gazette(year INTEGER, term INTEGER, file TEXT NOT NULL, ungraded INTEGER NOT NULL,
+        PRIMARY KEY(year,term)) WITHOUT ROWID, STRICT;
       CREATE TABLE summary(
         year INTEGER, term INTEGER, branch TEXT, position INTEGER NOT NULL,
         students INTEGER NOT NULL CHECK(students>0), low REAL, median REAL, high REAL,
@@ -38,6 +61,8 @@ export function buildScores(input,output) {
       ) WITHOUT ROWID, STRICT;
     `)
     db.prepare('INSERT INTO snapshot VALUES (?)').run(stamp)
+    const addSource=db.prepare('INSERT INTO gazette VALUES (?,?,?,?)')
+    for(const [key,{file,ungraded}] of Object.entries(gazette))addSource.run(...key.split('-').map(Number),file,ungraded)
     const addSummary=db.prepare('INSERT INTO summary VALUES (?,?,?,?,?,?,?,?)')
     const addScore=db.prepare('INSERT INTO frequency VALUES (?,?,?,?,?)')
     for(const [y,terms] of Object.entries(summary)){
@@ -72,7 +97,7 @@ export function buildScores(input,output) {
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
     db.exec('COMMIT')
     const refreshed=db.prepare('SELECT updated FROM snapshot').get().updated
-    return {results,frequencies,refreshed}
+    return {results,frequencies,refreshed,gazette}
   }finally{db.close()}
 }
 
@@ -80,7 +105,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const dir='dist'
   mkdirSync(dir,{recursive:true})
   assert(!readdirSync(dir).some(f=>f.startsWith('class-')),'Build in a clean directory to exclude old class files')
-  const scores=buildScores('stats.js',join(dir,'results.sqlite'))
+  const reports=JSON.parse(readFileSync(existsSync('gazettes.tmp')?'gazettes.tmp':'gazette-stats.json','utf8'))
+  const scores=buildScores('stats.js',join(dir,'results.sqlite'),reports)
   const published=await publishedClasses(Object.keys(scores.results),dir,process.env)
   const data={...scores,published}
   const js=Object.entries(data).map(([k,v])=>'const '+k+'='+JSON.stringify(v)).join('\n')

@@ -19,15 +19,22 @@ function synthetic(year='2029',total=2112){
 const dir=mkdtempSync(join(tmpdir(),'pulse-test-'))
 try{
   const dbFile=join(dir,'results.sqlite')
-  const scores=buildScores('stats.js',dbFile)
+  const reports=JSON.parse(readFileSync('gazette-stats.json','utf8'))
+  const scores=buildScores('stats.js',dbFile,reports)
   const years=Object.keys(scores.results)
   const db=new DatabaseSync(dbFile,{readOnly:true})
   try{
     const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all()
-    assert.deepEqual(tables.map(t=>t.name),['frequency','snapshot','summary'])
+    assert.deepEqual(tables.map(t=>t.name),['frequency','gazette','snapshot','summary'])
     const n=db.prepare("SELECT count(*) AS n FROM summary WHERE branch!='All'").get().n
     assert(n>400)
     assert.equal(db.prepare('SELECT updated FROM snapshot').get().updated,scores.refreshed)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM gazette').get().n,reports.filter(r=>r.rows).length)
+    for(const {year,term,rows} of reports){
+      assert.equal(!!scores.gazette[year+'-'+term],!!rows)
+      if(rows)assert.deepEqual(scores.results[year][term-1],rows)
+    }
+    assert(!/20\d\d[UL][A-Z]{2}\d{3,6}/.test(JSON.stringify(reports)))
     console.log('SQLite verified',n,'branch and term combinations')
   }finally{db.close()}
   const env={APPROVED_RESULTS_URL:'https://example.invalid/approved'}

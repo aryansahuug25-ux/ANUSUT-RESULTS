@@ -20,7 +20,17 @@ Searches without a complete list go directly to the provider. The dashboard neve
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
-The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. The cards and analysis use a separate ResultHub Delhi snapshot. The two sources can differ in coverage, timing and student counts. The Find student button focuses the current search box.
+The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. An indicator under the cards identifies the source of the statistics. Counts can differ between the university reports and the live list. The Find student button focuses the current search box.
+
+## University results
+
+The [NSUT notice board](https://www.imsnsit.org/imsnsit/notifications.php) has an archive of gazette notices. The [odd](https://drive.google.com/drive/folders/1iKC7MmqTNtkuolF7QEgvbkmyiEa-vTtI) and [even](https://drive.google.com/drive/folders/1EyfhaXMA1ot3V3mSI205KQnv1LHBFYMK) semester folders contain the regular B.Tech reports for 2025–26. The file identifiers for classes 2026–2029 are in `gazettes.json`.
+
+The weekly job and a normal manual run check the university notices for new gazettes, follow the B.Tech folder, and parse the SGPA column in temporary files. The parser checks the semester header, admission year, program prefix, row alignment and score range. It excludes older intakes sitting exams alongside the current cohort, lateral-entry reports and ungraded entries. It only emits counts by branch and score, with the source file ID. No names, roll numbers, parents’ details or individual transcripts go into the public database.
+
+The initial release uses 17 machine-readable reports. The three scanned reports for the odd semester of 2024–25 use the existing ResultHub Delhi statistics. CGPA also uses ResultHub Delhi because the gazettes report semester grades. For the 2028 class, NSUT reports BT and BS together under UBT. The dashboard keeps that grouping for the gazette terms.
+
+The database verifies all distributions before deployment. A missing previously verified semester stops publication. Code deployments restore the latest validated anonymous counts or use the checked-in `gazette-stats.json`. The snapshot option uses only the checked-in data.
 
 ## Optional private roster
 
@@ -38,7 +48,7 @@ An imported class uses only its own grades and disables the external leaderboard
 
 GitHub Actions refreshes the anonymous results on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. The snapshot checkbox uses the checked-in statistics and skips all external feeds. Scheduled refreshes do not commit data to main or update private rosters.
 
-The build writes the anonymous results to `results.sqlite`. The `snapshot` table records the refresh date, `summary` stores each branch's count and range, and `frequency` stores counts at each score. Term zero denotes cumulative CGPA. The build reads these tables to generate the compact browser index. The dashboard never needs to download SQLite or query a server for the initial rankings.
+The build writes the anonymous results to `results.sqlite`. The `snapshot` table records the refresh date, `summary` stores each branch's count and range, `frequency` stores counts at each score and `gazette` identifies university reports. Term zero denotes cumulative CGPA. The build reads these tables to generate the compact browser index. The dashboard never needs to download SQLite or query a server for the initial rankings.
 
 The build checks the public class pages, rejects unexpected formats or drops in coverage, and validates all counts, ranges and medians. A failed build leaves the previous deployment in place. Review the workflow log if the date on the dashboard stops advancing. The source's missing value marker, withheld grades and malformed entries are ignored. Numeric zero grades count.
 
@@ -52,7 +62,7 @@ The importer validates the complete feed, computes tied ranks in a separate in-m
 
 ## Local development
 
-Open index.html directly. The checked-in snapshot works offline. Run the following with Node 24 or later, curl and Chrome available.
+Open index.html directly for the offline baseline. The published version includes the university data from the database build. To refresh the gazettes locally, install PyMuPDF 1.26.7 with Python 3.12 and run `python gazette.py` before building the database. Use `python gazette.py --discover-only` to check the notice board without downloading reports. Run the following with Node 24 or later, curl and Chrome available.
 
 ```sh
 node refresh.mjs

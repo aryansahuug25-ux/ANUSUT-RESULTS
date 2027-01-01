@@ -16,6 +16,10 @@ function route(code='') {
 }
 
 let publicView='', analysis=false, classQuery=''
+function officialTerm(){
+  if(activeClass||+term.value<0||typeof gazette==='undefined')return null
+  return gazette[year.value+'-'+(+term.value+1)]
+}
 function showScores(){
   const live=!!publicView&&!analysis
   const preview=live&&el('live').classList.contains('pendingList')
@@ -68,7 +72,14 @@ function openView() {
     if(selection==='sem'+(i+1)) term.value=i
   })
   summary = terms.at(+term.value)
-  branch = !activeClass&&code==='All'?'All':summary.slice(1).find(row=>row[0]===code)?.[0]
+  const report=officialTerm()
+  const info=el('scoreSource')
+  info.hidden=!!activeClass
+  info.classList.toggle('official',!!report)
+  info.textContent=report?'NSUT gazette · Semester '+(+term.value+1)+' · Regular B.Tech'+
+    (report.ungraded?' · '+report.ungraded+' ungraded in class':''):'Score summary · ResultHub Delhi'
+  const selected=report&&year.value==='2028'&&code==='BS'?'BT':code
+  branch = !activeClass&&selected==='All'?'All':summary.slice(1).find(row=>row[0]===selected)?.[0]
   namedView=!!(branch && activeClass)
   metric = term.value==='-1'?'CGPA':'SGPA'
   el('source').href=branch==='All'?route():route('All')
@@ -159,7 +170,7 @@ function buildRanking(total) {
 
 function branchRow([code,n,low,median,high]) {
   return `<tr data-branch="${code}">
-    <td><a href="${route(code)}" aria-label="View ${code} results">${code}</a></td>
+    <td><a href="${route(code)}" aria-label="View ${code} results">${year.value==='2028'&&code==='BT'&&officialTerm()?'BT + BS':code}</a></td>
     <td>${n}</td><td>${fmt(low)}</td><td>${fmt(median)}</td><td>${fmt(high)}</td>
     <td>${n?`<div class="track"><i style="left:${low*10}%;width:${10*(high-low)}%"></i><em style="left:${median*10}%"></em></div>`:'Awaiting grades'}</td>
   </tr>`
