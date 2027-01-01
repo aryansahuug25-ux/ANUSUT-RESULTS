@@ -6,7 +6,17 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
   try{
     const p=await browser.newPage({viewport:{width:1280,height:840}})
     // Keep the general UI tests independent of the external service.
-    await p.route('https://api.resulthubnsut.com/**',require('./mock-live.cjs'))
+    const mock=require('./mock-live.cjs')
+    let active=0,peak=0
+    await p.route('https://api.resulthubnsut.com/**',async r=>{
+      const params=new URL(r.request().url()).searchParams
+      if(params.has('query')||params.has('branch'))return mock(r)
+      peak=Math.max(peak,++active)
+      // Complete pages out of order, even on a fast test machine.
+      await new Promise(resolve=>setTimeout(resolve,params.get('page')%3===2?100:40))
+      active--
+      await mock(r)
+    })
     p.setDefaultTimeout(7000)
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
@@ -33,6 +43,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     assert(pdf.length>3000)
     await p.click('#goBranch')
     await p.waitForSelector('h1:text("CSAI results")')
+    await p.waitForSelector('#liveRows tr:nth-child(87)')
     await p.click('#back')
     const pages=[]
     p.on('request',r=>{
@@ -50,6 +61,11 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
       assert.equal(await p.locator('#liveRows tr').count(),expected)
       assert.equal(await p.locator('#liveViewport').evaluate(v=>v.scrollTop),0)
     }
+    await p.click('[data-branch="CSAI"] a')
+    await p.waitForSelector('#liveRows button')
+    await checkAll(87)
+    assert.deepEqual(pages,[])
+    await p.click('#back')
     await p.click('#source')
     await p.waitForFunction(()=>document.getElementById('listProgress').value>=20)
     assert.equal(await p.locator('#liveRows tr').count(),0)
@@ -60,11 +76,12 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.waitForTimeout(400)
     assert.equal(pages.length,paused)
     await p.click('#studentsTab')
-    await p.waitForSelector('#liveRows button',{timeout:55000})
+    await p.waitForSelector('#liveRows button',{timeout:12000})
     assert.match(p.url(),/#2029\/cgpa\/All$/)
     await checkAll(2112)
     assert.equal(await p.locator('#nextLive,#prevLive,#next,#prev,.waiting').count(),0)
-    assert.deepEqual(pages,Array.from({length:106},(_,i)=>String(i+1)))
+    assert.equal(peak,3)
+    assert.deepEqual(pages.slice().sort((a,b)=>a-b),Array.from({length:106},(_,i)=>String(i+1)))
     pages.length=0
     await p.fill('#rowNumber','2112')
     await p.click('#jumpForm button')
@@ -72,7 +89,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     assert.equal(await p.innerText('#personName'),'Test student 2112')
     await p.click('#closeProfile')
     await p.locator('#liveViewport').evaluate(v=>v.scrollTop=0)
-    await p.fill('#liveQuery','2025ucax2111')
+    await p.fill('#liveQuery','2025ueex2111')
     await p.click('#liveSearch button[type=submit]')
     await p.waitForSelector('#profile[open]')
     assert.equal(await p.innerText('#personName'),'Test student 2112')
@@ -84,6 +101,37 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('#analysisTab')
     assert.equal(await p.locator('#rows tr').count(),Number((await p.locator('article b').last().innerText()).replace(',','')))
     assert.equal(await p.locator('.bin b').evaluateAll(xs=>xs.reduce((s,x)=>s+Number(x.textContent),0)),Number((await p.locator('article b').last().innerText()).replace(',','')))
+    await p.click('#back')
+    await p.waitForSelector('#rows a')
+    await p.click('[data-branch="CSAI"] a')
+    await p.waitForSelector('#liveRows button')
+    await checkAll(87)
+    assert.equal(await p.locator('#liveRows tr:first-child td:last-child').innerText(),'99.0%')
+    await p.evaluate(()=>{
+      document.getElementById('source').addEventListener('click',()=>{
+        const table=document.getElementById('liveRows')
+        const start=performance.now()
+        const observer=new MutationObserver(()=>{
+          if(table.rows.length!==2112)return
+          observer.disconnect()
+          table.lastElementChild.getBoundingClientRect()
+          window.reopenMs=Math.round(performance.now()-start)
+        })
+        observer.observe(table,{childList:true})
+      },{once:true})
+    })
+    await p.click('#source')
+    await p.waitForSelector('#liveRows tr:nth-child(2112)')
+    await checkAll(2112)
+    assert.deepEqual(pages,[])
+    console.log('Reopened the simulated class without network requests. Click to layout in ms',await p.evaluate(()=>window.reopenMs))
+    await p.click('#back')
+    await p.waitForSelector('#rows a')
+    await p.clock.setFixedTime(new Date(Date.now()+301000))
+    await p.click('[data-branch="CSAI"] a')
+    await p.waitForSelector('#liveRows button')
+    assert.deepEqual(pages.slice().sort(),['1','2','3','4','5'],'Expired data must be refreshed')
+    await p.clock.setFixedTime(new Date())
     await p.click('#back')
     await p.waitForSelector('#rows a')
     const noOverflow=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
@@ -109,12 +157,12 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.route('**/api/nsut/filter?**page=3&branch=UCA',r=>r.abort(),{times:1})
     await p.click('tbody td:nth-child(2)')
     await p.waitForSelector('#retry')
-    assert.match(await p.innerText('#liveStatus'),/40 of 87/)
+    assert.match(await p.innerText('#liveStatus'),/(60|67) of 87/)
     assert.equal(await p.locator('#liveRows tr').count(),0)
     await p.click('#retry')
     await p.waitForSelector('#liveRows button')
     await checkAll(87)
-    assert.deepEqual(pages,['1','2','3','3','4','5'])
+    assert.deepEqual(pages.slice().sort(),['1','2','3','3','4','5'])
     pages.length=0
     assert.equal(await p.locator('iframe').count(),0)
     assert.equal(await p.locator('#liveRows img').count(),0)

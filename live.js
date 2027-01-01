@@ -1,6 +1,6 @@
 'use strict'
 
-// Hold only the current selection in this tab. No live records go to storage.
+// Live records stay in this tab and are never written to storage.
 const LiveResults=(()=>{
   const byId=id=>document.getElementById(id)
   const input=byId('liveQuery')
@@ -27,6 +27,7 @@ const LiveResults=(()=>{
     const percentile=number(row.percentile)
     const branches=Leaderboard.branches(config.year,row.branch_code,results[config.year].at(-1))
     return {
+      code:row.branch_code,
       branch:branches.length===1?branches[0]:null,
       label:branches.length?branches.join(' + '):row.branch_code,
       name:row.name.trim(),roll:row.rollNo.trim(),cgpa:score(row.cgpa),
@@ -158,9 +159,54 @@ const LiveResults=(()=>{
     if(showMatch&&search&&entries.length===1&&!byId('viewer').open&&!byId('live').hidden)profile(entries[0])
   }
 
+  // Respect the provider's browser freshness window and keep only this
+  // year's complete, unfiltered views in tab memory. Never cache searches.
+  const views=new Map()
+  let currentYear=null
+  function evict(code){
+    clearTimeout(views.get(code)?.timer)
+    views.delete(code)
+  }
+  function resetViews(year){
+    if(currentYear===year)return
+    currentYear=year
+    for(const code of views.keys())evict(code)
+    // Establish the connection while the public dashboard is open, without
+    // requesting any grades until a visitor selects their list or searches.
+    if(year&&!document.getElementById('resultsConnection')&&!navigator.connection?.saveData){
+      const link=node('link')
+      link.id='resultsConnection'
+      link.rel='preconnect'
+      link.href=endpoint
+      link.crossOrigin='anonymous'
+      document.head.append(link)
+    }
+  }
+  function remember(state){
+    const ttl=state.expires-Date.now()
+    if(state.query||!state.rows.length||ttl<=0)return
+    const code=source.code
+    if(!code)for(const key of views.keys())evict(key)
+    evict(code)
+    views.set(code,{rows:state.rows,expires:state.expires,timer:setTimeout(()=>evict(code),ttl)})
+  }
+  function recent(){
+    const {code}=source
+    const exact=views.get(code)
+    if(exact?.expires>Date.now())return exact.rows
+    const whole=views.get(null)
+    if(code&&whole?.expires>Date.now()){
+      const branch=Leaderboard.branchRows(whole.rows,code)
+      if(branch.length)return branch
+    }
+    return null
+  }
+
   function cancel(){
-    clearTimeout(list?.timer)
-    list?.controller?.abort()
+    if(list){
+      clearTimeout(list.timer)
+      for(const controller of list.active.values())controller.abort()
+    }
     list=null
     body.replaceChildren()
     byId('rowNumber').value=''
@@ -172,37 +218,64 @@ const LiveResults=(()=>{
   function loading(){
     const total=list.total
     viewport.setAttribute('aria-busy','true')
-    const waiting=nextRequest-Date.now()>1000
+    const waiting=nextRequest>Date.now()
     notice(waiting?'Waiting for the results service…':total==null?'Loading student results…':
-      'Loading '+format(list.rows.length)+' of '+format(total)+' results…')
+      'Loading '+format(list.received)+' of '+format(total)+' results…')
     progress.hidden=false
     if(waiting||total==null)progress.removeAttribute('value')
     else{
       progress.max=total
-      progress.value=list.rows.length
+      progress.value=list.received
     }
   }
 
-  // Only the current, visible selection is requested, one page at a time.
-  // Space request starts apart and stop on any failure until the user retries.
-  const minInterval=300
+  // The first response determines how many pages are needed. Keep a small
+  // window of requests in flight and assemble their results in page order.
+  const concurrency=3
   let nextRequest=0
   function resume(){
-    if(!list||list.complete||list.failed||list.controller||list.timer||
-       byId('live').hidden||document.hidden)return
-    list.timer=setTimeout(request,Math.max(0,nextRequest-Date.now()))
+    if(!list||list.complete||list.failed||list.timer||byId('live').hidden||document.hidden)return
+    const delay=nextRequest-Date.now()
+    if(delay>0){
+      list.timer=setTimeout(()=>{
+        list.timer=null
+        resume()
+      },delay)
+      return
+    }
+    for(let page=1;page<=list.pageCount&&list.active.size<concurrency;page++){
+      if(!list.pages.has(page)&&!list.active.has(page))request(list,page)
+    }
   }
   document.addEventListener('visibilitychange',resume)
 
-  async function request(){
-    const state=list
-    state.timer=null
-    if(document.hidden||byId('live').hidden)return
-    const page=state.page
+  function settle(state){
+    if(state.failed){
+      if(state.active.size)return
+      viewport.removeAttribute('aria-busy')
+      if(state.changed)notice('The results changed while loading. Retry to refresh the list.',true)
+      else if(state.limited)notice('The results service is busy. Retry to continue when it is ready.',true)
+      else if(state.received)notice('Loaded '+format(state.received)+' of '+format(state.total)+' results. Retry to continue.',true)
+      else notice('Live results are temporarily unavailable. Please try again.',true)
+      return
+    }
+    if(state.received===state.total&&state.pages.size===state.pageCount){
+      state.rows=Array.from({length:state.pageCount},(_,i)=>state.pages.get(i+1)).flat()
+      state.pages.clear()
+      state.complete=true
+      remember(state)
+      viewport.removeAttribute('aria-busy')
+      render(true)
+      return
+    }
+    loading()
+    resume()
+  }
+
+  async function request(state,page){
     const controller=new AbortController()
-    state.controller=controller
+    state.active.set(page,controller)
     const timeout=setTimeout(()=>controller.abort(),15000)
-    nextRequest=Date.now()+minInterval
     const url=new URL(endpoint)
     url.search=new URLSearchParams({year:source.batch,page:String(page)})
     if(source.code)url.searchParams.set('branch',source.code)
@@ -219,50 +292,52 @@ const LiveResults=(()=>{
         state.limited=true
       }
       if(!response.ok)throw new Error('Results unavailable')
+      const control=response.headers.get('Cache-Control')||''
+      const maxAge=/no-store|no-cache/i.test(control)?0:Number(control.match(/\bmax-age=(\d+)/i)?.[1]||0)
+      state.expires=Math.min(state.expires,Date.now()+maxAge*1000)
       const result=await response.json()
       if(list!==state)return
       const {pagination:meta,appliedFilters:filters,data}=result
       if(!result.success||!Array.isArray(data)||String(filters?.year)!==source.batch||filters.branch!==source.code||
          meta?.page!==page||!Number.isInteger(meta.total)||meta.total<0||meta.total>20000||
-         !Number.isInteger(meta.limit)||meta.limit<1||
-         data.length!==Math.min(meta.limit,meta.total-(page-1)*meta.limit))throw new Error('Unexpected response')
+         !Number.isInteger(meta.limit)||meta.limit<1)throw new Error('Unexpected response')
       if(page>1&&(meta.limit!==state.limit||meta.total!==state.total)){
         state.changed=true
         throw new Error('Results changed')
       }
+      if(data.length!==Math.min(meta.limit,meta.total-(page-1)*meta.limit))throw new Error('Incomplete page')
       const students=data.map(row=>normalize(row,source))
       state.limit=meta.limit
       state.total=meta.total
-      state.rows.push(...students)
-      state.page++
-      if(state.rows.length===state.total){
-        state.complete=true
-        viewport.removeAttribute('aria-busy')
-        render(true)
-      }else loading()
+      state.pageCount=Math.max(1,Math.ceil(meta.total/meta.limit))
+      state.pages.set(page,students)
+      state.received+=students.length
     }catch{
-      if(list!==state)return
-      state.failed=true
-      viewport.removeAttribute('aria-busy')
-      if(state.changed)notice('The results changed while loading. Retry to refresh the list.',true)
-      else if(state.limited)notice('The results service is busy. Retry to continue when it is ready.',true)
-      else if(state.rows.length)notice('Loaded '+format(state.rows.length)+' of '+format(state.total)+' results. Retry to continue.',true)
-      else notice('Live results are temporarily unavailable. Please try again.',true)
+      if(list===state)state.failed=true
     }finally{
       clearTimeout(timeout)
-      state.controller=null
-      if(list===state)resume()
+      state.active.delete(page)
+      if(list===state)settle(state)
     }
   }
 
   function start(){
     cancel()
-    list={query:search,rows:[],page:1}
+    const rows=recent()
+    list={active:new Map(),query:rows?'':search}
+    if(rows){
+      list.complete=true
+      list.rows=rows
+      render(true)
+      return
+    }
+    Object.assign(list,{received:0,pages:new Map(),pageCount:1,expires:Date.now()+300000})
     loading()
     resume()
   }
 
-  function open(config,term,initialQuery=''){
+  function open(config,term,initialQuery='',year){
+    resetViews(year)
     selectedTerm=term
     if(config && source?.year===config.year && config.code===source.code && config.label===source.label){
       if(list?.complete)render()

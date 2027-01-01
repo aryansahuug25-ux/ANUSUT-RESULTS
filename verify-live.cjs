@@ -25,6 +25,20 @@ const base=process.argv[2]||'http://localhost:9044/'
      const lookup=params.get('query')&&params.get('page')==='1'
      return params.get('year')==='2025'&&(branch||lookup)?route.continue():route.abort()
    })
+   await p.evaluate(()=>{
+     document.addEventListener('click',e=>{
+       if(!e.target.closest('tr[data-branch="CE"] a'))return
+       const start=performance.now()
+       const table=document.getElementById('liveRows')
+       const observer=new MutationObserver(()=>{
+         if(!table.rows.length)return
+         observer.disconnect()
+         table.lastElementChild.getBoundingClientRect()
+         window.renderMs=Math.round(performance.now()-start)
+       })
+       observer.observe(table,{childList:true})
+     },true)
+   })
    await p.click('tr[data-branch="CE"] a')
    await p.waitForFunction(()=>!document.getElementById('liveTable').hidden||!document.getElementById('retry').hidden)
    assert(await p.locator('#retry').isHidden(),'Upstream result unavailable or format changed')
@@ -46,7 +60,14 @@ const base=process.argv[2]||'http://localhost:9044/'
        /\d/.test(cells[3])&&/\d/.test(cells[4])
    }).length)
    assert.equal(count,total,'Every student should have a name, roll number and grades before scrolling')
-   console.log('Verified all',total,'live CE results before scrolling.')
+   console.log('Verified all',total,'live CE results before scrolling. First click to layout in ms',await p.evaluate(()=>window.renderMs))
+   await p.click('#back')
+   await p.waitForSelector('tr[data-branch="CE"]')
+   await p.click('tr[data-branch="CE"] a')
+   await p.waitForSelector('#liveRows button')
+   assert.equal(await p.locator('#liveRows tr').count(),total)
+   assert.equal(requests.length,pageCount,'Reopening the branch must not contact the provider')
+   console.log('Reopened CE without network requests. Click to layout in ms',await p.evaluate(()=>window.renderMs))
    await p.setViewportSize({width:375,height:810})
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    await p.fill('#rowNumber',String(total))

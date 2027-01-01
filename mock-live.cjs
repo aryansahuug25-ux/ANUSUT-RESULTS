@@ -3,7 +3,7 @@ module.exports=async (route)=>{
   const params=new URL(route.request().url()).searchParams
   const [year,branch,query]=['year','branch','query'].map(k=>params.get(k))
   const page=Number(params.get('page'))
-  const headers={'access-control-allow-origin':'*'}
+  const headers={'access-control-allow-origin':'*','cache-control':'public, max-age=300, s-maxage=86400'}
   if(query==='failed')return route.fulfill({status:503,headers,body:'unavailable'})
   const names=['ARUN EXAMPLE','SAMPLE STUDENT','DEMO NAME','TEST USER','ANOTHER STUDENT','SAMPLE WITH A VERY LONG DISPLAY NAME','EXAMPLE SEVEN','EXAMPLE EIGHT','<img src=x>','DEMO TEN']
   const rows=names.map((name,i)=>({
@@ -16,7 +16,8 @@ module.exports=async (route)=>{
   const data=query?matching:Array.from({length:Math.min(20,total-20*(page-1))},(_,i)=>{
     const index=20*(page-1)+i
     if(index<rows.length)return rows[index]
-    return {...rows[i%rows.length],rank:index+1,name:'Test student '+(index+1),rollNo:year+(branch||'UCA')+'X'+index}
+    const code=branch||(index<87?'UCA':'UEE')
+    return {...rows[i%rows.length],branch_code:code,rank:index+1,name:'Test student '+(index+1),rollNo:year+code+'X'+index}
   })
   const json={success:true,appliedFilters:{year,branch,query},data,pagination:{page,limit:20,total,totalPages:Math.ceil(total/20)}}
   await route.fulfill({headers,json})

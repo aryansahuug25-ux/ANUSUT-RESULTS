@@ -21,5 +21,16 @@ const Leaderboard = (() => {
   function branches(year,code,rows){
     return rows.slice(1).map(row=>row[0]).filter(branch=>filters(year,branch)?.code===code)
   }
-  return {filters,branches}
+  // The class is already ordered by CGPA. Preserve the provider's ties, but
+  // count only classmates in this branch for its rank and filtered percentile.
+  function branchRows(rows,code){
+    const group=rows.filter(row=>row.code===code)
+    let rank=0
+    return group.map((row,i)=>{
+      if(row.rank==null)return {...row,percentile:null}
+      if(!i||row.rank!==group[i-1].rank)rank=i+1
+      return {...row,rank,percentile:Math.round(100*(group.length-rank)/group.length)}
+    })
+  }
+  return {filters,branches,branchRows}
 })()

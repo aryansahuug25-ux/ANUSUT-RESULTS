@@ -22,9 +22,10 @@ function selectTab(showAnalysis) {
   el('studentsTab').setAttribute('aria-pressed',String(live))
   el('analysisTab').setAttribute('aria-pressed',String(analysis))
   el('live').hidden=!live
-  if(live)LiveResults.resume()
   el('scores').hidden=live
   el('distribution').hidden=live||!branch
+  if(!live&&!el('rows').childElementCount)render()
+  if(live)queueMicrotask(LiveResults.resume)
 }
 el('studentsTab').onclick=()=>selectTab(false)
 el('analysisTab').onclick=()=>selectTab(true)
@@ -35,7 +36,8 @@ function showLeaderboard() {
   publicView=id
   el('summaryIntro').hidden=!live
   selectTab(analysis)
-  LiveResults.open(live?{...live,label:live.combined?'BT + BS':branch}:null,+term.value,branch==='All'?classQuery:'')
+  LiveResults.open(live?{...live,label:live.combined?'BT + BS':branch}:null,+term.value,
+    branch==='All'?classQuery:'',activeClass||leaving?null:year.value)
   classQuery=''
 }
 
@@ -106,7 +108,9 @@ function openView() {
     </article>`).join('')
   rankings=[]
   if(branch) buildRanking(stats[1])
-  render()
+  // Don't build thousands of hidden score rows while opening student results.
+  visible=[]
+  el('rows').replaceChildren()
   showLeaderboard()
 }
 

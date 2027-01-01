@@ -12,9 +12,11 @@ Reports compare each available SGPA with its branch median, identify the highest
 
 Opening a branch or **Class ranks** starts loading the entire selection. A progress bar shows how many results have arrived. The table appears with every student together as soon as the count is complete. Scrolling and **Jump to row** work immediately, even for the last entry. Row numbers refer to positions, so students with tied ranks still have separate rows.
 
-[ResultHub NSUT](https://www.resulthubnsut.com/result) serves 20 records per request. The browser requests one page at a time for the current view, with at least 300 ms between requests. A whole class can take a minute or longer. Switching to another tab or **Score analysis** pauses further requests. Returning resumes them. If a page fails, **Retry** continues from that page. If the total changes, retrying starts a fresh list.
+[ResultHub NSUT](https://www.resulthubnsut.com/result) serves 20 records per request. The first page gives the total. The browser then requests up to three pages at once for that selection and restores rank order before displaying them. The first visit to a full class still depends on the provider and your connection. Switching to another tab or **Score analysis** pauses new requests. Returning resumes them. If a request fails, **Retry** fetches only the missing pages. If the total changes, retrying starts a fresh list.
 
-Live results stay in memory for the current view. After the full list loads, searches and semester changes work locally. Homepage lookups and searches submitted before loading finishes go directly to the provider for matching results. Leaving the selection clears the list. GitHub Pages hosts no student roster.
+The browser keeps complete lists in this tab for up to five minutes, subject to the provider’s cache instructions. Opening a recent list, searching it or changing the semester works locally. Once you load **Class ranks**, its branches also open locally. The dashboard uses the class ordering and ties to calculate ranks within each branch. The live percentile follows the provider’s rounded calculation. Switching graduating years, entering a private roster or leaving the page clears these cached lists. Reload the page to request fresh data.
+
+Searches without a complete list go directly to the provider. The dashboard never saves live student details to browser storage or GitHub Pages.
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
@@ -54,6 +56,6 @@ node verify-remember.cjs
 node verify-live.cjs
 ```
 
-All browser tests accept the published site URL as their first argument. The dashboard test checks every field before scrolling in a simulated class of 2,112 and a branch of 87, including recovery from a failed request. The private tests use synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test checks a small multi-page branch and a single lookup without recording student data.
+All browser tests accept the published site URL as their first argument. The dashboard test checks every field before scrolling in a simulated class of 2,112 and a branch of 87. It covers out-of-order pages, concurrency, retries, instant reuse and cache expiry. The private tests use synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test measures first and repeat opens of a small multi-page branch and checks a single lookup without recording student data.
 
 Built by Aryan Sahu. Independent project, unaffiliated with the university or the two results providers.
