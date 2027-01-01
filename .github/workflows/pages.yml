@@ -81,7 +81,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       pages: write
       id-token: write
@@ -92,3 +92,28 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Prepare university editions for the next visit
+        if: ${{ !inputs.snapshot }}
+        env:
+          DASHBOARD: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const base = new URL(process.env.DASHBOARD)
+          const index = await fetch(new URL('stats.js?run='+process.env.GITHUB_RUN_ID,base))
+          if(!index.ok)throw Error('Could not read deployed edition index')
+          const line = (await index.text()).split('\n').find(x=>x.startsWith('const gazette='))
+          const reports = JSON.parse(line.slice('const gazette='.length))
+          const pending = Object.keys(reports).filter(key=>/^202[6-9]-[1-8]$/.test(key)&&reports[key].reader).sort().reverse()
+          async function prepare(){
+            while(pending.length){
+              const key = pending.shift()
+              const response = await fetch('https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site/api/gazette/'+key,{
+                method:'HEAD',redirect:'error',signal:AbortSignal.timeout(80000)
+              }).catch(()=>null)
+              if(response?.ok)console.log(key,'ready')
+              else console.log('::warning::'+key+' will retry when opened')
+            }
+          }
+          await Promise.all([prepare(),prepare()])
+          JS

@@ -57,6 +57,12 @@ function showLeaderboard() {
   classQuery=''
 }
 
+function defaultResult(batch){
+  if(privateClasses.has(batch)||typeof gazette==='undefined')return 'cgpa'
+  const n=results[batch].length-1
+  return gazette[batch+'-'+n]?.reader?'sem'+n:'cgpa'
+}
+
 function openView() {
   el('viewer').close()
   el('profile').close()
@@ -64,12 +70,13 @@ function openView() {
   year.value = Object.hasOwn(results,batch) ? batch : [...privateClasses.keys()].sort().at(-1) || year.options[0].value
   activeClass=privateClasses.get(year.value)
   const terms = activeClass?.terms || results[year.value]
+  const preferred = selection || defaultResult(year.value)
   term.replaceChildren()
   if(terms.at(-1)[0][1]) term.add(new Option('Cumulative CGPA',-1))
   terms.slice(0,-1).forEach((t,i)=>{
     if(!t[0][1]) return
     term.add(new Option('Semester '+(i+1),i))
-    if(selection==='sem'+(i+1)) term.value=i
+    if(preferred==='sem'+(i+1)) term.value=i
   })
   summary = terms.at(+term.value)
   const report=officialTerm()
@@ -88,7 +95,7 @@ function openView() {
   document.title = el('title').textContent+' · '+year.value+' | NSUT Pulse'
   el('heading').textContent=namedView?'Student results':branch?'Score rankings':'Branch comparison'
   el('back').href=route()
-  el('help').textContent=branch?'Ranked by '+metric+'. Tied scores share a rank.':'Select a branch for live names, roll numbers and results.'
+  el('help').textContent=branch?'Ranked by '+metric+'. Tied scores share a rank.':'Select a branch to see names, roll numbers and results.'
   el('finder').hidden=!!branch||!!activeClass
   el('finderHint').textContent='Search the class of '+year.value+' and compare each semester with the branch median.'
   el('roll').value=''
@@ -125,7 +132,7 @@ function openView() {
   dir=branch?1:-1
   const stats=branch?summary.find(row=>row[0]===branch):summary[0]
   el('cards').innerHTML=[3,4,2,1].map((k,i)=>`
-    <article>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass?'Graded students':'Students'][i]}
+    <article>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass||report?'Graded students':'Students'][i]}
       <b>${k===1?stats[k].toLocaleString('en-US'):fmt(stats[k])}</b>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg>
     </article>`).join('')
@@ -405,14 +412,14 @@ el('report').onsubmit=e=>{
   const batch=String(Number(admission)+4)
   classQuery=text
   location.hash=admission&&Object.hasOwn(results,batch)&&!privateClasses.has(batch)
-    ?'#'+batch+'/cgpa/All':route('All')
+    ?'#'+batch+'/'+defaultResult(batch)+'/All':route('All')
 }
 el('updated').dateTime=refreshed
 el('updated').textContent=new Date(refreshed+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 Object.keys(results).reverse().forEach(y=>year.add(new Option(y,y)))
 year.onchange=()=>{
   const terms=privateClasses.get(year.value)?.terms
-  const result=terms&&!terms.at(-1)[0][1]?'sem'+(terms.findIndex(t=>t[0][1])+1):'cgpa'
+  const result=terms&&!terms.at(-1)[0][1]?'sem'+(terms.findIndex(t=>t[0][1])+1):defaultResult(year.value)
   location.hash='#'+year.value+'/'+result
 }
 term.onchange=()=>{location.hash=route(branch)}

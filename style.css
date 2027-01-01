@@ -299,3 +299,7 @@ main:has(.people) .search input{width:240px}
  #profile::backdrop{background:white}
  .reportActions,#closeProfile{display:none}
 }
+#liveTable.officialRows tr>*:nth-child(4){display:none}
+#liveTable.officialRows th:nth-child(5){width:22%}
+#fullHistory{margin:12px 0}
+@media print{#fullHistory{display:none}}

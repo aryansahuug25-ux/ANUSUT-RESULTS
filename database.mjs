@@ -118,7 +118,14 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     let records=0, end=0
     for(const page of layout.pages){
       const [start,len,hash,cells]=page
-      assert(page.length===4&&Number.isInteger(start)&&start>=end&&Number.isInteger(len)&&len>0)
+      if(page.length===5){
+        assert(Array.isArray(page[4])&&page[4].length<=24)
+        for(const part of page[4]){
+          const [offset,size]=part
+          assert(part.length===2&&Number.isInteger(offset)&&Number.isInteger(size)&&offset>=0&&size>0&&size+offset<=len)
+        }
+      }
+      assert([4,5].includes(page.length)&&Number.isInteger(start)&&start>=end&&Number.isInteger(len)&&len>0)
       end=start+len
       assert(end<=layout.size&&/^[0-9a-f]{64}$/.test(hash))
       assert(Array.isArray(cells)&&cells.length%2===0&&cells.every(n=>Number.isInteger(n)&&n>=0&&n<5000))

@@ -15,7 +15,7 @@ const base=process.argv[2]||'http://localhost:9044/'
    p.on('pageerror',e=>errors.push(e.name))
    p.on('request',r=>{if(r.resourceType()==='fetch')requests.push(new URL(r.url()))})
    p.setDefaultTimeout(20000)
-   await p.goto(base,{waitUntil:'domcontentloaded'})
+   await p.goto(base+'#2029/cgpa',{waitUntil:'domcontentloaded'})
    await p.waitForSelector('tr[data-branch="CE"]')
    assert.equal(requests.length,0)
    // One small multi-page branch. Never make a full-class network request here.

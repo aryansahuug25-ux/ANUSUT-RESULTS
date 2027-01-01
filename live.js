@@ -41,13 +41,52 @@ const LiveResults=(()=>{
     if(text!=null)element.textContent=text
     return element
   }
+  let detailRequest
+  byId('profile').addEventListener('close',()=>detailRequest?.abort())
+  async function loadHistory(student){
+    const control=byId('fullHistory')
+    detailRequest?.abort()
+    const controller=new AbortController()
+    detailRequest=controller
+    control.disabled=true
+    control.textContent='Loading history…'
+    const timeout=setTimeout(()=>controller.abort(),12000)
+    const config=source
+    try{
+      const url=new URL(endpoint)
+      url.search=new URLSearchParams({year:config.batch,branch:student.code,query:student.roll,page:'1'})
+      const response=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
+        redirect:'error',signal:controller.signal})
+      if(!response.ok)throw Error('Unavailable')
+      const {success,data}=await response.json()
+      const matches=data?.filter(row=>row.rollNo===student.roll&&row.branch_code===student.code)
+      if(!success||matches?.length!==1)throw Error('No exact match')
+      const row=normalize(matches[0],config)
+      if(controller.signal.aborted||source!==config||!byId('profile').open)return
+      if(row.name.toUpperCase().replace(/\s/g,'')!==student.name.toUpperCase().replace(/\s/g,''))throw Error('Unconfirmed match')
+      row.semesters.set(student.official,student.semesters.get(student.official))
+      profile({...student,semesters:row.semesters,cgpa:row.cgpa,history:true})
+    }catch{
+      if(controller===detailRequest)control.textContent='History unavailable · Retry'
+    }finally{
+      clearTimeout(timeout)
+      if(controller===detailRequest)control.disabled=false
+    }
+  }
   function profile(student){
+    const control=byId('fullHistory')
+    control.hidden=!student.official||!!student.history||student.duplicate
+    control.disabled=false
+    control.textContent='Load CGPA and semester history'
+    control.onclick=control.hidden?null:()=>loadHistory(student)
     byId('personName').textContent=student.name
     byId('personInfo').textContent=[student.roll,student.label,'Class of '+source.year].join(' · ')
-    byId('profileMode').textContent='NSUT Pulse · Unofficial academic report'
+    byId('profileMode').textContent=student.official?
+      'NSUT gazette · Sem '+student.official+(student.history?' · Other results from ResultHub':'')+
+        (student.duplicate?' · Repeated roll number in this report':''):'NSUT Pulse · Unofficial academic report'
     byId('goBranch').hidden=!student.branch||source.code!==null
     if(student.branch){
-      byId('goBranch').href='#'+source.year+'/cgpa/'+student.branch
+      byId('goBranch').href='#'+source.year+'/'+(student.official?'sem'+student.official:'cgpa')+'/'+student.branch
       byId('goBranch').textContent='View '+student.branch+' results →'
     }
     byId('grades').hidden=true
@@ -67,10 +106,12 @@ const LiveResults=(()=>{
     const valid=semesters.filter(([,s])=>s!=null)
     const best=valid.reduce((a,b)=>!a||b[1]>a[1]?b:a,null)
     const difference=x=>(x>0?'+':'')+grade(x)
-    metric('CGPA',grade(student.cgpa,3))
+    if(!student.official||student.history)metric('CGPA',grade(student.cgpa,3))
+    else metric('Sem '+student.official+' SGPA',grade(student.semesters.get(student.official)))
     if(median(-1)!=null&&student.cgpa!=null)metric('vs. '+student.branch+' median',difference(student.cgpa-median(-1)))
     else metric('Graded terms',valid.length)
-    metric(best?'Best · Sem '+best[0]:'Best SGPA',best?grade(best[1]):'—')
+    if(student.official&&!student.history)metric('Rank',student.rank?'#'+student.rank:'—')
+    else metric(best?'Best · Sem '+best[0]:'Best SGPA',best?grade(best[1]):'—')
     let compared=false
     for(const [semester,sgpa] of semesters){
       const row=node('div')
@@ -98,7 +139,7 @@ const LiveResults=(()=>{
     const last=valid.at(-1),previous=valid.at(-2)
     const movement=previous?'SGPA changed by '+difference(last[1]-previous[1])+' from Sem '+previous[0]+' to Sem '+last[0]+'. ':''
     byId('benchmark').textContent=movement+(compared?'Markers show '+student.branch+' medians as of '+byId('updated').textContent+'.':'No separate branch comparison is available for these terms.')
-    byId('profile').showModal()
+    if(!byId('profile').open)byId('profile').showModal()
   }
 
   const format=n=>n.toLocaleString('en-US')
@@ -128,6 +169,7 @@ const LiveResults=(()=>{
     const entries=needle&&!list.query?list.rows.filter(student=>
       student.name.toUpperCase().includes(needle)||student.roll.toUpperCase().includes(needle)
     ):list.rows
+    byId('liveTable').classList.toggle('officialRows',!!bundle?.semester)
     byId('sgpaLabel').textContent=latest?'Latest SGPA':'Sem '+(selectedTerm+1)+' SGPA'
     byId('rankLabel').textContent=search?'Match':'Rank'
     byId('liveTable').classList.toggle('filtered',!!search)
@@ -138,6 +180,7 @@ const LiveResults=(()=>{
       const nameCell=node('td')
       const button=node('button',student.name)
       button.type='button'
+      if(student.duplicate)button.append(node('span','Repeated roll'))
       button.onclick=()=>profile(student)
       if(!source.code)button.append(node('span',student.label))
       nameCell.append(button,node('small',student.roll))
@@ -173,6 +216,81 @@ const LiveResults=(()=>{
   // A class is only indexed here when an authorized feed was included in this
   // build. A single same-origin response covers all its branches and terms.
   let bundle=null
+  // Only the selected university edition is held in memory. Check every
+  // student's SGPA against the official branch histogram before rendering.
+  const reader='https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site/api/gazette/'
+  function decode(glyphs){
+    if(!glyphs||glyphs.length%4||glyphs.length>320||!/^[0-9a-f]+$/i.test(glyphs))throw Error('Invalid cell')
+    let value=''
+    for(let i=0;i<glyphs.length;i+=4)value+=String.fromCharCode(parseInt(glyphs.slice(i,i+4),16)+29)
+    return value.trim().replace(/\s+/g,' ')
+  }
+  function gazetteRows(text,year,semester,report){
+    const [file,...fields]=text.split('\n')
+    const counts=frequencies[year][semester-1]
+    const expected=new Map(), seen=new Map(), rows=[]
+    for(const [branch,pairs] of Object.entries(counts)){
+      const code=Leaderboard.filters(year,branch).code
+      for(let i=0;i<pairs.length;i+=2)expected.set(code+'/'+pairs[i],pairs[i+1])
+    }
+    if(file!==report.file||fields.length!==(results[year][semester-1][0][1]+report.ungraded)*3)throw Error('Incomplete report')
+    let ungraded=0
+    for(let i=0;i<fields.length;i+=3){
+      const roll=decode(fields[i]),name=decode(fields[i+1])
+      const match=/^(20\d\d)(U[A-Z]{2})\d{3,6}$/.exec(roll)
+      if(!match||Number(match[1])+4!==Number(year)||!/^[-A-Za-z .']+$/.test(name))throw Error('Invalid row')
+      seen.set(roll,1+(seen.get(roll)||0))
+      const code=match[2]
+      const sgpa=fields[i+2]?Number(decode(fields[i+2])):null
+      if(sgpa==null)ungraded++
+      else{
+        const key=code+'/'+sgpa
+        if(!expected.get(key))throw Error('Unexpected result')
+        expected.set(key,expected.get(key)-1)
+      }
+      const branches=Leaderboard.branches(year,code,results[year].at(-1))
+      const branch=branches.length===1?branches[0]:null
+      rows.push({roll,name,code,branch,label:branches.join(' + ')||code,cgpa:null,
+        semesters:new Map([[semester,sgpa]]),official:semester})
+    }
+    if(ungraded!==report.ungraded||[...expected.values()].some(Boolean))throw Error('Score totals changed')
+    for(const row of rows)row.duplicate=seen.get(row.roll)>1
+    return rows.sort((a,b)=>(b.semesters.get(semester)??-1)-(a.semesters.get(semester)??-1)||a.roll.localeCompare(b.roll))
+  }
+  function rankGazette(data,code,semester){
+    const group=code?data.filter(r=>r.code===code):data
+    const total=group.reduce((n,row)=>n+(row.semesters.get(semester)!=null),0)
+    let previous, rank
+    return group.map((student,i)=>{
+      const sgpa=student.semesters.get(semester)
+      if(sgpa==null)return {...student,rank:null,percentile:null}
+      if(sgpa!==previous){rank=i+1;previous=sgpa}
+      return {...student,rank,percentile:100*(total-rank+1)/total}
+    })
+  }
+  function preloadGazette(year,semester,report){
+    const controller=new AbortController()
+    const task={controller,semester,year}
+    bundle=task
+    const timeout=setTimeout(()=>controller.abort(),14000)
+    task.ready=fetch(reader+year+'-'+semester,{
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:controller.signal
+    }).then(response=>{
+      if(!response.ok)throw Error('Unavailable')
+      return response.text()
+    }).then(text=>{
+      if(bundle===task)task.rows=gazetteRows(text,year,semester,report)
+    }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
+  }
+  function hint(){
+    if(!source)return
+    byId('liveHint').textContent=(source.combined?'BT and BS share a list. ':'')+
+      (bundle?.semester?'NSUT gazette · Ranked by semester '+bundle.semester+' SGPA':'Ranked by CGPA')+
+      ' · '+source.batch+' intake'+(source.code?' · '+source.code:'')+
+      (bundle?.digest?' · Snapshot from '+byId('updated').textContent:'')+
+      (fallback?' · Live fallback from ResultHub':'')
+  }
+  let fallback=false
   function preload(year,digest){
     const controller=new AbortController()
     const task={controller,digest}
@@ -192,13 +310,20 @@ const LiveResults=(()=>{
   }
   function showPublished(state){
     if(state!==list)return
+    if(bundle.failed&&bundle.semester){
+      bundle=null
+      fallback=true
+      hint()
+      start()
+      return
+    }
     if(bundle.failed){
       state.failed=true
       viewport.removeAttribute('aria-busy')
       notice('Could not load the class snapshot. Please retry.',true)
       return
     }
-    state.rows=source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows
+    state.rows=bundle.semester?rankGazette(bundle.rows,source.code,bundle.semester):source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows
     state.complete=true
     viewport.removeAttribute('aria-busy')
     render(true)
@@ -207,8 +332,10 @@ const LiveResults=(()=>{
     clearTimeout(views.get(code)?.timer)
     views.delete(code)
   }
-  function resetViews(year){
-    if(currentYear===year)return
+  function resetViews(year,term){
+    if(currentYear===year&&(selectedTerm===term||(!bundle?.semester&&
+       !(year&&term>=0&&typeof gazette!=='undefined'&&gazette[year+'-'+(term+1)]?.reader))))return
+    fallback=false
     currentYear=year
     for(const code of views.keys())evict(code)
     bundle?.controller.abort()
@@ -216,6 +343,11 @@ const LiveResults=(()=>{
     const digest=year&&typeof published!=='undefined'&&published[year]
     if(/^[a-f0-9]{16}$/.test(digest)){
       preload(year,digest)
+      return
+    }
+    const report=year&&term>=0&&typeof gazette!=='undefined'&&gazette[year+'-'+(term+1)]
+    if(report?.reader){
+      preloadGazette(year,term+1,report)
       return
     }
     // Establish the connection while the public dashboard is open, without
@@ -268,7 +400,7 @@ const LiveResults=(()=>{
     const total=list.total
     viewport.setAttribute('aria-busy','true')
     const waiting=nextRequest>Date.now()
-    notice(waiting?'Waiting for the results service…':total==null?'Loading student details…':
+    notice(bundle?.semester?'Reading the NSUT semester '+bundle.semester+' gazette…':waiting?'Waiting for the results service…':total==null?'Loading student details…':
       'Loading student details · '+format(list.received)+' of '+format(total))
     progress.hidden=false
     if(waiting||total==null)progress.removeAttribute('value')
@@ -394,9 +526,10 @@ const LiveResults=(()=>{
   }
 
   function open(config,term,initialQuery='',year){
-    resetViews(year)
+    const before=bundle
+    resetViews(year,term)
     selectedTerm=term
-    if(config && source?.year===config.year && config.code===source.code && config.label===source.label){
+    if(config && before===bundle && source?.year===config.year && config.code===source.code && config.label===source.label){
       if(list?.complete)render()
       return
     }
@@ -405,9 +538,7 @@ const LiveResults=(()=>{
     byId('resetLive').hidden=!search
     if(!source)return cancel()
     byId('liveLabel').textContent=source.code?source.label+' students':'All branches'
-    byId('liveHint').textContent=(source.combined?'ResultHub groups BT and BS together. ':'')+
-      'Ranked by CGPA · '+source.batch+' intake'+(source.code?' · '+source.code:'')+
-      (bundle?' · Snapshot from '+byId('updated').textContent:'')
+    hint()
     start()
   }
 

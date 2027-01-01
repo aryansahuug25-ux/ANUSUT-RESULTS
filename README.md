@@ -4,9 +4,17 @@
 
 The dashboard covers NSUT graduating classes 2026–2029. Select a class, result type and branch to view the distribution and score rankings. Branch links include the class and term. Ties share a competition rank. The percentile includes everyone at or below the selected score.
 
-## Live student results
+## Gazette student results
 
-Choose **Class ranks** or open a branch to see names, roll numbers, CGPA and semester results. The homepage searches across the selected class. A full roll number can also identify its graduating class. A single match opens the report directly. Select a name from multiple matches to see the report. Searches and reports stay inside NSUT Pulse.
+The default opens the latest indexed semester for your selected year. The dashboard requests its university report while you browse the branches. It loads the entire list in one response, including ungraded entries. Click a branch or **Class ranks** to display all rows. Searching, jumping to a row and changing branches use the loaded class in memory. The table ranks graded rows by SGPA. Percentiles include ties. Repeated rolls remain separate and are flagged.
+
+The [gazette reader](https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site) checks the corresponding public page index on each request. It verifies the university PDF byte ranges against the page checksums and caches just the printed student name, roll number and SGPA cells in a private object per edition. A changed index refreshes the cached edition. The original PDFs and parent names are excluded. The dashboard decodes those cells and checks the class total and every branch's score counts. The public dashboard exposes these selected student details to anyone using it. The cache is private storage, not access control for the displayed student records.
+
+The GitHub project stores anonymous page positions and checksums in `layouts/`. Never commit a PDF or a named roster. After publication the workflow requests each indexed edition with HEAD to prepare the cache. Select a student to view the gazette grade. **Load CGPA and semester history** uses an exact verified ResultHub match and keeps the selected gazette grade. Run `node verify-gazette.cjs --public --all` with Playwright Core and Chrome for full integration checks.
+
+## CGPA and fallback student lists
+
+Select **Cumulative CGPA** for ResultHub rankings. The same service is used if an edition lacks a verified text layer or the reader is unavailable. The homepage searches across the selected class. A full roll number can also identify its graduating class. A single match opens the report directly. Select a name from multiple matches to see the report. Searches and reports stay inside NSUT Pulse.
 
 Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
 
@@ -20,13 +28,13 @@ Searches without a complete list go directly to the provider. The dashboard neve
 
 The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
 
-The result selector changes the displayed semester, summary cards and score analysis. The live table retains the provider’s CGPA ordering. An indicator under the cards identifies the source of the statistics. Counts can differ between the university reports and the live list. The Find student button focuses the current search box.
+The result selector changes the displayed semester, summary cards and score analysis. The ResultHub table retains the provider’s CGPA ordering. An indicator under the cards identifies the source of the statistics. Counts can differ between the university reports and the live list. The Find student button focuses the current search box.
 
 ## University results
 
 The [NSUT notice board](https://www.imsnsit.org/imsnsit/notifications.php) has an archive of gazette notices. The [odd](https://drive.google.com/drive/folders/1iKC7MmqTNtkuolF7QEgvbkmyiEa-vTtI) and [even](https://drive.google.com/drive/folders/1EyfhaXMA1ot3V3mSI205KQnv1LHBFYMK) semester folders contain the regular B.Tech reports for 2025–26. The file identifiers for classes 2026–2029 are in `gazettes.json`.
 
-The weekly job and a normal manual run check the university notices for new gazettes, follow the B.Tech folder, and parse the SGPA column in temporary files. The parser checks the semester header, admission year, program prefix, row alignment and score range. It excludes older intakes sitting exams alongside the current cohort, lateral-entry reports and ungraded entries. It only emits counts by branch and score, with the source file ID. No names, roll numbers, parents’ details or individual transcripts go into the public database.
+The weekly job and a normal manual run check the university notices for new gazettes, follow the B.Tech folder, and parse the SGPA column in temporary files. The parser checks the semester header, admission year, program prefix, row alignment and score range. It excludes older intakes sitting exams alongside the current cohort, lateral-entry reports and ungraded entries. It emits counts by branch and score, the source file ID and anonymous page locations for the reader. No names, roll numbers, parents’ details or individual transcripts go into the SQLite file.
 
 The initial release uses 17 machine-readable reports. The three scanned reports for the odd semester of 2024–25 use the existing ResultHub Delhi statistics. CGPA also uses ResultHub Delhi because the gazettes report semester grades. For the 2028 class, NSUT reports BT and BS together under UBT. The dashboard keeps that grouping for the gazette terms.
 
