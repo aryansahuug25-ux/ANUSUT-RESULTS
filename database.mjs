@@ -107,6 +107,27 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   assert(!readdirSync(dir).some(f=>f.startsWith('class-')),'Build in a clean directory to exclude old class files')
   const reports=JSON.parse(readFileSync(existsSync('gazettes.tmp')?'gazettes.tmp':'gazette-stats.json','utf8'))
   const scores=buildScores('stats.js',join(dir,'results.sqlite'),reports)
+  for(const report of reports){
+    const id=report.year+'-'+report.term, path=join('layouts',id+'.json')
+    const layout=report.layout??(existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null)
+    if(!layout||!scores.gazette[id]||layout.file!==report.file)continue
+    assert.equal(layout.year,report.year)
+    assert.equal(layout.term,report.term)
+    assert.equal(layout.total,report.rows[0][1]+report.ungraded)
+    assert.deepEqual(Object.keys(layout).sort(),['file','pages','size','term','total','year'])
+    let records=0, end=0
+    for(const page of layout.pages){
+      const [start,len,hash,cells]=page
+      assert(page.length===4&&Number.isInteger(start)&&start>=end&&Number.isInteger(len)&&len>0)
+      end=start+len
+      assert(end<=layout.size&&/^[0-9a-f]{64}$/.test(hash))
+      assert(Array.isArray(cells)&&cells.length%2===0&&cells.every(n=>Number.isInteger(n)&&n>=0&&n<5000))
+      records+=cells.length/2
+    }
+    assert.equal(records,layout.total)
+    scores.gazette[id].reader=true
+    writeFileSync(join(dir,'layout-'+id+'.json'),JSON.stringify(layout))
+  }
   const published=await publishedClasses(Object.keys(scores.results),dir,process.env)
   const data={...scores,published}
   const js=Object.entries(data).map(([k,v])=>'const '+k+'='+JSON.stringify(v)).join('\n')

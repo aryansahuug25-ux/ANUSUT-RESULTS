@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 
 import pymupdf
+from gazette_layout import locate
 
 NOTICES = 'https://www.imsnsit.org/imsnsit/notifications.php'
 ARCHIVE = 'olddata=Archive%3A+Click+to+View+Old+Notices+%2F+Circulars'
@@ -137,6 +138,10 @@ def read(task):
                 check(f.read(5)==b'%PDF-','document not available')
             with pymupdf.open(path) as doc:
                 groups,ungraded=parse(doc,year,term)
+                try:
+                    info['layout']=locate(doc,year,term,identifier,ungraded+sum(sum(x.values()) for x in groups.values()))
+                except (ValueError,RuntimeError,IndexError):
+                    print(year,term,'no verified student text layout',flush=True)
         rows,freq=summarize(groups)
         info.update(rows=rows,frequency=freq,ungraded=ungraded)
         print(year,term,'verified',rows[0][1],'scores,',ungraded,'ungraded',flush=True)
@@ -169,6 +174,9 @@ def main():
     valid={(x['year'],x['term']) for x in reports if 'rows' in x}
     check(all((x['year'],x['term']) in valid for x in previous if 'rows' in x),
           'Missing previously verified reports. Keeping the prior publication.')
+    check(all(any(r['year']==x['year'] and r['term']==x['term'] and 'layout' in r for r in reports)
+              for x in previous if x.get('layout') or Path(f"layouts/{x['year']}-{x['term']}.json").exists()),
+          'Missing previously validated page layout. Keeping the prior publication.')
     Path('gazettes.tmp').write_text(json.dumps(reports),encoding='utf8')
 
 
