@@ -103,6 +103,12 @@ const LiveResults=(()=>{
 
   const format=n=>n.toLocaleString('en-US')
   const progress=byId('listProgress')
+  function preview(active){
+    const live=byId('live')
+    if(live.classList.contains('pendingList')===active)return
+    live.classList.toggle('pendingList',active)
+    live.dispatchEvent(new Event('previewchange'))
+  }
   function notice(message,retry=false){
     byId('liveNotice').hidden=!message
     byId('liveStatus').textContent=message
@@ -116,6 +122,7 @@ const LiveResults=(()=>{
   // Publish only complete views. Changing the semester or filtering a finished
   // list never needs another round trip to the results service.
   function render(showMatch=false){
+    preview(false)
     const latest=selectedTerm===-1
     const needle=search.toUpperCase()
     const entries=needle&&!list.query?list.rows.filter(student=>
@@ -163,6 +170,39 @@ const LiveResults=(()=>{
   // year's complete, unfiltered views in tab memory. Never cache searches.
   const views=new Map()
   let currentYear=null
+  // A class is only indexed here when an authorized feed was included in this
+  // build. A single same-origin response covers all its branches and terms.
+  let bundle=null
+  function preload(year,digest){
+    const controller=new AbortController()
+    const task={controller,digest}
+    bundle=task
+    const config=Leaderboard.filters(year,'All')
+    const timeout=setTimeout(()=>controller.abort(),15000)
+    task.ready=fetch('./class-'+year+'-'+digest+'.json',{
+      signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'
+    }).then(response=>{
+      if(!response.ok)throw new Error('Class unavailable')
+      return response.json()
+    }).then(result=>{
+      if(bundle!==task)return
+      if(result.year!==year||!Array.isArray(result.data)||!result.data.length)throw new Error('Class mismatch')
+      task.rows=result.data.map(row=>normalize(row,config))
+    }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
+  }
+  function showPublished(state){
+    if(state!==list)return
+    if(bundle.failed){
+      state.failed=true
+      viewport.removeAttribute('aria-busy')
+      notice('Could not load the class snapshot. Please retry.',true)
+      return
+    }
+    state.rows=source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows
+    state.complete=true
+    viewport.removeAttribute('aria-busy')
+    render(true)
+  }
   function evict(code){
     clearTimeout(views.get(code)?.timer)
     views.delete(code)
@@ -171,6 +211,13 @@ const LiveResults=(()=>{
     if(currentYear===year)return
     currentYear=year
     for(const code of views.keys())evict(code)
+    bundle?.controller.abort()
+    bundle=null
+    const digest=year&&typeof published!=='undefined'&&published[year]
+    if(/^[a-f0-9]{16}$/.test(digest)){
+      preload(year,digest)
+      return
+    }
     // Establish the connection while the public dashboard is open, without
     // requesting any grades until a visitor selects their list or searches.
     if(year&&!document.getElementById('resultsConnection')&&!navigator.connection?.saveData){
@@ -208,6 +255,7 @@ const LiveResults=(()=>{
       for(const controller of list.active.values())controller.abort()
     }
     list=null
+    preview(false)
     body.replaceChildren()
     byId('rowNumber').value=''
     byId('listTools').hidden=true
@@ -216,11 +264,12 @@ const LiveResults=(()=>{
   }
 
   function loading(){
+    preview(!search)
     const total=list.total
     viewport.setAttribute('aria-busy','true')
     const waiting=nextRequest>Date.now()
-    notice(waiting?'Waiting for the results service…':total==null?'Loading student results…':
-      'Loading '+format(list.received)+' of '+format(total)+' results…')
+    notice(waiting?'Waiting for the results service…':total==null?'Loading student details…':
+      'Loading student details · '+format(list.received)+' of '+format(total))
     progress.hidden=false
     if(waiting||total==null)progress.removeAttribute('value')
     else{
@@ -234,7 +283,7 @@ const LiveResults=(()=>{
   const concurrency=3
   let nextRequest=0
   function resume(){
-    if(!list||list.complete||list.failed||list.timer||byId('live').hidden||document.hidden)return
+    if(!list||bundle||list.complete||list.failed||list.timer||byId('live').hidden||document.hidden)return
     const delay=nextRequest-Date.now()
     if(delay>0){
       list.timer=setTimeout(()=>{
@@ -323,6 +372,14 @@ const LiveResults=(()=>{
 
   function start(){
     cancel()
+    if(bundle){
+      const state={active:new Map(),query:''}
+      list=state
+      if(bundle.rows)return showPublished(state)
+      loading()
+      bundle.ready.then(()=>showPublished(state))
+      return
+    }
     const rows=recent()
     list={active:new Map(),query:rows?'':search}
     if(rows){
@@ -349,7 +406,8 @@ const LiveResults=(()=>{
     if(!source)return cancel()
     byId('liveLabel').textContent=source.code?source.label+' students':'All branches'
     byId('liveHint').textContent=(source.combined?'ResultHub groups BT and BS together. ':'')+
-      'Ranked by CGPA · '+source.batch+' intake'+(source.code?' · '+source.code:'')
+      'Ranked by CGPA · '+source.batch+' intake'+(source.code?' · '+source.code:'')+
+      (bundle?' · Snapshot from '+byId('updated').textContent:'')
     start()
   }
 
@@ -369,6 +427,10 @@ const LiveResults=(()=>{
   input.onsearch=()=>{if(!input.value&&search)find('')}
   byId('retry').onclick=()=>{
     if(!list?.failed)return
+    if(bundle){
+      preload(source.year,bundle.digest)
+      return start()
+    }
     if(list.changed)return start()
     list.failed=list.limited=false
     loading()

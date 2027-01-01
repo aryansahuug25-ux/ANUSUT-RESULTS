@@ -16,15 +16,27 @@ function route(code='') {
 }
 
 let publicView='', analysis=false, classQuery=''
+function showScores(){
+  const live=!!publicView&&!analysis
+  const preview=live&&el('live').classList.contains('pendingList')
+  el('scores').hidden=live&&!preview
+  el('scores').classList.toggle('preview',preview)
+  if(publicView){
+    el('heading').textContent=preview?'Anonymous score rankings':'Score rankings'
+    el('help').textContent=preview?'Score snapshot · '+el('updated').textContent:
+      'Ranked by '+metric+'. Tied scores share a rank.'
+  }
+  if(!el('scores').hidden&&!el('rows').childElementCount)render()
+}
+el('live').addEventListener('previewchange',showScores)
 function selectTab(showAnalysis) {
   analysis=showAnalysis
   const live=!!publicView&&!analysis
   el('studentsTab').setAttribute('aria-pressed',String(live))
   el('analysisTab').setAttribute('aria-pressed',String(analysis))
   el('live').hidden=!live
-  el('scores').hidden=live
   el('distribution').hidden=live||!branch
-  if(!live&&!el('rows').childElementCount)render()
+  showScores()
   if(live)queueMicrotask(LiveResults.resume)
 }
 el('studentsTab').onclick=()=>selectTab(false)
@@ -180,7 +192,7 @@ function render() {
     if(a[key]==null||b[key]==null) return Number(a[key]==null)-Number(b[key]==null)
     return dir*(typeof a[key]==='string'?a[key].localeCompare(b[key]):a[key]-b[key])
   })
-  el('count').textContent=visible.length
+  el('count').textContent=visible.length.toLocaleString('en-US')
   el('head').innerHTML=columns.map((label,i)=>`
     <th scope="col" aria-sort="${key===i?dir===1?'ascending':'descending':'none'}">
       <button data-index="${i}">${label} ${key===i?dir===1?'↑':'↓':'↕'}</button>

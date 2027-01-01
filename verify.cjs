@@ -70,6 +70,10 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.waitForFunction(()=>document.getElementById('listProgress').value>=20)
     assert.equal(await p.locator('#liveRows tr').count(),0)
     assert(await p.isHidden('#liveTable'))
+    assert(await p.isVisible('#scores.preview'))
+    assert.equal(await p.innerText('#heading'),'Anonymous score rankings')
+    assert.equal(await p.locator('#rows tr').count(),Number((await p.locator('article b').last().innerText()).replace(',','')))
+    assert.equal(await p.locator('#rows button').count(),0)
     await p.click('#analysisTab')
     await p.waitForTimeout(350)
     const paused=pages.length
@@ -79,6 +83,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.waitForSelector('#liveRows button',{timeout:12000})
     assert.match(p.url(),/#2029\/cgpa\/All$/)
     await checkAll(2112)
+    assert(await p.isHidden('#scores'))
     assert.equal(await p.locator('#nextLive,#prevLive,#next,#prev,.waiting').count(),0)
     assert.equal(peak,3)
     assert.deepEqual(pages.slice().sort((a,b)=>a-b),Array.from({length:106},(_,i)=>String(i+1)))

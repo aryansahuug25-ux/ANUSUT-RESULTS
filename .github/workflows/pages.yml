@@ -41,10 +41,18 @@ jobs:
           node --check live.js
           node test-leaderboard.cjs
           node test-roster.cjs
+          node test-database.mjs
           node --check stats.js
           node validate.mjs
           mkdir dist
-          cp index.html style.css pulse.svg stats.js app.js roster.js storage.js leaderboard.js live.js roster-template.csv dist/
+          cp index.html style.css pulse.svg app.js roster.js storage.js leaderboard.js live.js roster-template.csv dist/
+      - name: Build SQLite and browser indexes
+        env:
+          PUBLIC_RESULTS_APPROVED: ${{ !inputs.snapshot && vars.PUBLIC_RESULTS_APPROVED == 'true' }}
+          APPROVED_RESULTS_URL: ${{ secrets.APPROVED_RESULTS_URL }}
+        run: |
+          node database.mjs
+          node validate.mjs dist/stats.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

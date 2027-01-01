@@ -102,6 +102,16 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #liveSearch{gap:7px}
 #liveNotice{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:150px;padding:22px;line-height:1.6;color:var(--muted);border-top:1px solid var(--border)}
 #listProgress{width:min(100%,320px);height:9px;accent-color:var(--teal)}
+#live.pendingList #liveNotice{min-height:0;padding:13px 18px 17px;gap:6px;background:#f4faf9;color:var(--teal);font-size:14px}
+#live.pendingList .note,#scores.preview details,#scores.preview .note{display:none}
+#scores.preview{margin-top:14px}
+#scores.preview .tools:has(#query:placeholder-shown){display:none}
+@media(max-width:640px){
+  #live.pendingList .liveHead>div{display:none}
+  #live.pendingList #liveNotice{padding:8px 14px 10px}
+  #scores.preview .section-head{padding:10px 14px}
+  #scores.preview h2{font-size:17px}
+}
 #listTools{padding:10px 22px;background:#f4faf9;border-top:1px solid var(--border)}
 #jumpForm{gap:8px}
 #rowNumber{width:80px;min-height:34px;padding:6px 8px}

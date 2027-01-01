@@ -10,7 +10,7 @@ Choose **Class ranks** or open a branch to see names, roll numbers, CGPA and sem
 
 Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
 
-Opening a branch or **Class ranks** starts loading the entire selection. A progress bar shows how many results have arrived. The table appears with every student together as soon as the count is complete. Scrolling and **Jump to row** work immediately, even for the last entry. Row numbers refer to positions, so students with tied ranks still have separate rows.
+Opening a branch or **Class ranks** immediately shows the anonymous score rankings from the latest snapshot. A separate progress bar tracks student details. Once the complete live list arrives it replaces the preview. The two sources may cover different students. The dashboard never matches a name to an anonymous score by position. **Jump to row** uses positions so tied students still have separate rows.
 
 [ResultHub NSUT](https://www.resulthubnsut.com/result) serves 20 records per request. The first page gives the total. The browser then requests up to three pages at once for that selection and restores rank order before displaying them. The first visit to a full class still depends on the provider and your connection. Switching to another tab or **Score analysis** pauses new requests. Returning resumes them. If a request fails, **Retry** fetches only the missing pages. If the total changes, retrying starts a fresh list.
 
@@ -36,9 +36,19 @@ An imported class uses only its own grades and disables the external leaderboard
 
 ## Publishing
 
-GitHub Actions refreshes the public summary statistics on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. To use the repository snapshot during a source outage, select the snapshot checkbox. The workflow publishes the dashboard, the empty roster template and public score frequencies. Scheduled refreshes do not commit data to main or update private rosters.
+GitHub Actions refreshes the anonymous results on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. The snapshot checkbox uses the checked-in statistics and skips all external feeds. Scheduled refreshes do not commit data to main or update private rosters.
+
+The build writes the anonymous results to `results.sqlite`. The `snapshot` table records the refresh date, `summary` stores each branch's count and range, and `frequency` stores counts at each score. Term zero denotes cumulative CGPA. The build reads these tables to generate the compact browser index. The dashboard never needs to download SQLite or query a server for the initial rankings.
 
 The build checks the public class pages, rejects unexpected formats or drops in coverage, and validates all counts, ranges and medians. A failed build leaves the previous deployment in place. Review the workflow log if the date on the dashboard stops advancing. The source's missing value marker, withheld grades and malformed entries are ignored. Numeric zero grades count.
+
+### Optional authorized student feed
+
+This importer is disabled by default. It requires permission for automated retrieval and public distribution of the individual records as downloadable class files. [ResultHub NSUT's terms](https://www.resulthubnsut.com/terms) ask for prior permission. Its [contact page](https://www.resulthubnsut.com/contact) lists the results and API maintainer.
+
+Only for an approved source, configure the Actions secret `APPROVED_RESULTS_URL` with a complete HTTPS JSON feed and set the Actions variable `PUBLIC_RESULTS_APPROVED` to `true`. The importer expects version 1 with a `classes` array. Each class contains a graduating `year`, a `total` and the complete `data` array. See the synthetic example in `test-database.mjs`. The paginated website endpoint is not a complete feed.
+
+The importer validates the complete feed, computes tied ranks in a separate in-memory SQLite database and exports only the display fields for each approved class. The dashboard preloads the selected class in a single same-origin request. All public branches, reports and searches for that class then work locally. No named data is added to `results.sqlite`. To remove approved files, disable the variable and run a fresh deployment. A manual snapshot run also excludes all class files.
 
 ## Local development
 
@@ -47,9 +57,13 @@ Open index.html directly. The checked-in snapshot works offline. Run the followi
 ```sh
 node refresh.mjs
 node validate.mjs
+node test-database.mjs
+node database.mjs
+node validate.mjs dist/stats.js
 node test-roster.cjs
 node test-leaderboard.cjs
 npm install --no-save --ignore-scripts playwright-core
+node test-database.mjs --browser
 node verify.cjs
 node verify-private.cjs
 node verify-remember.cjs

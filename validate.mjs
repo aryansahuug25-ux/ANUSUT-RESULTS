@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const [a,b,c] = readFileSync('stats.js','utf8').trim().split(/\r?\n/)
+const [a,b,c] = readFileSync(process.argv[2]||'stats.js','utf8').trim().split(/\r?\n/)
 const results = JSON.parse(a.slice('const results='.length))
 const frequencies = JSON.parse(b.slice('const frequencies='.length))
 assert.match(c,/^const refreshed="\d{4}-\d\d-\d\d"$/)
