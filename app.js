@@ -71,8 +71,9 @@ function openView() {
   activeClass=privateClasses.get(year.value)
   const terms = activeClass?.terms || results[year.value]
   const preferred = selection || defaultResult(year.value)
+  const cohort=!activeClass&&typeof cohorts!=='undefined'&&cohorts[year.value]
   term.replaceChildren()
-  if(terms.at(-1)[0][1]) term.add(new Option('Cumulative CGPA',-1))
+  if(terms.at(-1)[0][1]) term.add(new Option(cohort?'Calculated CGPA':'Cumulative CGPA',-1))
   terms.slice(0,-1).forEach((t,i)=>{
     if(!t[0][1]) return
     term.add(new Option('Semester '+(i+1),i))
@@ -84,8 +85,8 @@ function openView() {
   info.hidden=!!activeClass
   info.classList.toggle('official',!!report)
   info.textContent=report?'NSUT gazette · Semester '+(+term.value+1)+' · Regular B.Tech'+
-    (report.ungraded?' · '+report.ungraded+' ungraded in class':''):'Score summary · ResultHub Delhi'
-  const selected=report&&year.value==='2028'&&code==='BS'?'BT':code
+    (report.ungraded?' · '+report.ungraded+' ungraded in class':''):cohort?'NSUT gazettes · Calculated CGPA · Available regular semesters':'Score summary · ResultHub Delhi'
+  const selected=(report||cohort)&&year.value==='2028'&&code==='BS'?'BT':code
   branch = !activeClass&&selected==='All'?'All':summary.slice(1).find(row=>row[0]===selected)?.[0]
   namedView=!!(branch && activeClass)
   metric = term.value==='-1'?'CGPA':'SGPA'
@@ -132,7 +133,7 @@ function openView() {
   dir=branch?1:-1
   const stats=branch?summary.find(row=>row[0]===branch):summary[0]
   el('cards').innerHTML=[3,4,2,1].map((k,i)=>`
-    <article>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass||report?'Graded students':'Students'][i]}
+    <article>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass||report||cohort?'Graded students':'Students'][i]}
       <b>${k===1?stats[k].toLocaleString('en-US'):fmt(stats[k])}</b>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg>
     </article>`).join('')
@@ -177,13 +178,13 @@ function buildRanking(total) {
 
 function branchRow([code,n,low,median,high]) {
   return `<tr data-branch="${code}">
-    <td><a href="${route(code)}" aria-label="View ${code} results">${year.value==='2028'&&code==='BT'&&officialTerm()?'BT + BS':code}</a></td>
+    <td><a href="${route(code)}" aria-label="View ${code} results">${year.value==='2028'&&code==='BT'&&!activeClass&&(officialTerm()||typeof cohorts!=='undefined'&&cohorts[year.value])?'BT + BS':code}</a></td>
     <td>${n}</td><td>${fmt(low)}</td><td>${fmt(median)}</td><td>${fmt(high)}</td>
     <td>${n?`<div class="track"><i style="left:${low*10}%;width:${10*(high-low)}%"></i><em style="left:${median*10}%"></em></div>`:'Awaiting grades'}</td>
   </tr>`
 }
 
-const scoreText = score => score.toFixed(metric==='CGPA'?3:2)
+const scoreText = score => score.toFixed(metric==='CGPA'&&(activeClass||typeof cohorts==='undefined'||!cohorts[year.value])?3:2)
 function scoreRow([rank,score,percentile,tied]) {
   return `<tr>
     <td>#${rank}${tied>1?'<span>Tied × '+tied+'</span>':''}</td>

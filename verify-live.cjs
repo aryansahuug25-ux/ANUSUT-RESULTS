@@ -11,6 +11,11 @@ const base=process.argv[2]||'http://localhost:9044/'
      if(!['index.html','stats.js','leaderboard.js','live.js','app.js','roster.js','storage.js','pulse.svg','style.css'].includes(file))return r.abort()
      return r.fulfill({path:file})
    })
+   // Isolate the paginated fallback from the university history preload.
+   if(process.argv[2])await p.route('**/stats.js*',async r=>{
+     const response=await r.fetch()
+     return r.fulfill({response,body:(await response.text()).replaceAll('"reader":true','"reader":false').replace(/^const cohorts=.*$/m,'const cohorts={}')})
+   })
    const errors=[],requests=[]
    p.on('pageerror',e=>errors.push(e.name))
    p.on('request',r=>{if(r.resourceType()==='fetch')requests.push(new URL(r.url()))})

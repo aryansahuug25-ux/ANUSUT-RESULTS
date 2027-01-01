@@ -6,39 +6,21 @@ The dashboard covers NSUT graduating classes 2026–2029. Select a class, result
 
 ## Gazette student results
 
-The default opens the latest indexed semester for your selected year. The dashboard requests its university report while you browse the branches. It loads the entire list in one response, including ungraded entries. Click a branch or **Class ranks** to display all rows. Searching, jumping to a row and changing branches use the loaded class in memory. The table ranks graded rows by SGPA. Percentiles include ties. Repeated rolls remain separate and are flagged.
+NSUT Pulse preloads the selected graduating year in one request. Open a branch or **Class ranks** for all students. **All semesters** displays every SGPA next to the calculated CGPA. Select a name for the full chart. Changing the branch, selecting a semester, searching and opening a report all use the same in-memory class data.
 
-The [gazette reader](https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site) checks the corresponding public page index on each request. It verifies the university PDF byte ranges against the page checksums and caches just the printed student name, roll number and SGPA cells in a private object per edition. A changed index refreshes the cached edition. The original PDFs and parent names are excluded. The dashboard decodes those cells and checks the class total and every branch's score counts. The public dashboard exposes these selected student details to anyone using it. The cache is private storage, not access control for the displayed student records.
+The **Calculated CGPA** view divides the total credit points by the registered credits across graded regular semesters. It uses the printed totals before rounding the result to two decimals. This estimate may differ from the university's final credit selection, backlogs and later revisions. **Partial** marks a result with missing or ungraded semesters. A missing result stays blank. Published zeros remain zeros. Calculated rankings include partial averages.
 
-The GitHub project stores anonymous page positions and checksums in `layouts/`. Never commit a PDF or a named roster. After publication the workflow requests each indexed edition with HEAD to prepare the cache. Select a student to view the gazette grade. **Load CGPA and semester history** uses an exact verified ResultHub match and keeps the selected gazette grade. Run `node verify-gazette.cjs --public --all` with Playwright Core and Chrome for full integration checks.
-
-## CGPA and fallback student lists
-
-Select **Cumulative CGPA** for ResultHub rankings. The same service is used if an edition lacks a verified text layer or the reader is unavailable. The homepage searches across the selected class. A full roll number can also identify its graduating class. A single match opens the report directly. Select a name from multiple matches to see the report. Searches and reports stay inside NSUT Pulse.
-
-Reports compare each available SGPA with its branch median, identify the highest semester and show the change between the last two graded terms. The comparison uses the snapshot date shown on the report. If the source branch code is ambiguous, the report omits the comparison. **Print / Save PDF** opens the browser's print dialog.
-
-Opening a branch or **Class ranks** immediately shows the anonymous score rankings from the latest snapshot. A separate progress bar tracks student details. Once the complete live list arrives it replaces the preview. The two sources may cover different students. The dashboard never matches a name to an anonymous score by position. **Jump to row** uses positions so tied students still have separate rows.
-
-[ResultHub NSUT](https://www.resulthubnsut.com/result) serves 20 records per request. The first page gives the total. The browser then requests up to three pages at once for that selection and restores rank order before displaying them. The first visit to a full class still depends on the provider and your connection. Switching to another tab or **Score analysis** pauses new requests. Returning resumes them. If a request fails, **Retry** fetches only the missing pages. If the total changes, retrying starts a fresh list.
-
-The browser keeps complete lists in this tab for up to five minutes, subject to the provider’s cache instructions. Opening a recent list, searching it or changing the semester works locally. Once you load **Class ranks**, its branches also open locally. The dashboard uses the class ordering and ties to calculate ranks within each branch. The live percentile follows the provider’s rounded calculation. Switching graduating years, entering a private roster or leaving the page clears these cached lists. Reload the page to request fresh data.
-
-Searches without a complete list go directly to the provider. The dashboard never saves live student details to browser storage or GitHub Pages.
-
-The four-year classes map to admission batches 2022–2025. The source uses UCG for GI in the earlier two classes and UGI thereafter. In the 2028 class, BS and BT both use UBT. Their live list is shared and their statistics are separate.
-
-The result selector changes the displayed semester, summary cards and score analysis. The ResultHub table retains the provider’s CGPA ordering. An indicator under the cards identifies the source of the statistics. Counts can differ between the university reports and the live list. The Find student button focuses the current search box.
+A history combines the same roll number and normalized name only. Conflicting names remain separate. Repeated entries in one report stay visible in that semester but count once in a history. BT and BS share UBT in the 2028 gazettes.
 
 ## University results
 
-The [NSUT notice board](https://www.imsnsit.org/imsnsit/notifications.php) has an archive of gazette notices. The [odd](https://drive.google.com/drive/folders/1iKC7MmqTNtkuolF7QEgvbkmyiEa-vTtI) and [even](https://drive.google.com/drive/folders/1EyfhaXMA1ot3V3mSI205KQnv1LHBFYMK) semester folders contain the regular B.Tech reports for 2025–26. The file identifiers for classes 2026–2029 are in `gazettes.json`.
+The [NSUT notice archive](https://www.imsnsit.org/imsnsit/notifications.php) links to the [odd](https://drive.google.com/drive/folders/1iKC7MmqTNtkuolF7QEgvbkmyiEa-vTtI) and [even](https://drive.google.com/drive/folders/1EyfhaXMA1ot3V3mSI205KQnv1LHBFYMK) folders for 2025–26. The source file IDs for the 20 regular B.Tech reports are in `gazettes.json`.
 
-The weekly job and a normal manual run check the university notices for new gazettes, follow the B.Tech folder, and parse the SGPA column in temporary files. The parser checks the semester header, admission year, program prefix, row alignment and score range. It excludes older intakes sitting exams alongside the current cohort, lateral-entry reports and ungraded entries. It emits counts by branch and score, the source file ID and anonymous page locations for the reader. No names, roll numbers, parents’ details or individual transcripts go into the SQLite file.
+The parser checks the intake, branch, score range and agreement with the printed credit points and credits. Seventeen reports include a text layer. In three 2024–25 reports, the PDF stores letters as paths. `outlines.py` reads the path commands and printed coordinates. The name field ends before the parent's line. Unknown student cells or inconsistent scores stop the refresh.
 
-The initial release uses 17 machine-readable reports. The three scanned reports for the odd semester of 2024–25 use the existing ResultHub Delhi statistics. CGPA also uses ResultHub Delhi because the gazettes report semester grades. For the 2028 class, NSUT reports BT and BS together under UBT. The dashboard keeps that grouping for the gazette terms.
+The [reader](https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site) keeps a private cache of the selected public result fields. The dashboard makes the displayed records accessible to visitors. The build only writes anonymous totals, score counts, page locations and whole-cohort checksums into the GitHub Pages artifact. No PDFs or named results belong in Git, Actions artifacts or Actions caches. The weekly refresh computes the new checksums from the gazettes. `warm_history.py` skips unchanged versions and recreates changed histories from the public reports. The reader accepts only content matching the published checksum for that graduating year. The browser checks the same checksum before using a history.
 
-The database verifies all distributions before deployment. A missing previously verified semester stops publication. Code deployments restore the latest validated anonymous counts or use the checked-in `gazette-stats.json`. The snapshot option uses only the checked-in data.
+If a history is unavailable, the reader can still serve supported individual gazette editions. The last fallback is the live ResultHub NSUT service, which is slower and may cover different students. Use `node verify-gazette.cjs --public --all` to test the live dashboard in Chrome with Playwright Core. The integration test records counts and timings only.
 
 ## Optional private roster
 
@@ -56,7 +38,7 @@ An imported class uses only its own grades and disables the external leaderboard
 
 GitHub Actions refreshes the anonymous results on pushes to main and Mondays at 01:17 UTC (06:47 IST). A manual run is available under Actions → Update NSUT Pulse. The snapshot checkbox uses the checked-in statistics and skips all external feeds. Scheduled refreshes do not commit data to main or update private rosters.
 
-The build writes the anonymous results to `results.sqlite`. The `snapshot` table records the refresh date, `summary` stores each branch's count and range, `frequency` stores counts at each score and `gazette` identifies university reports. Term zero denotes cumulative CGPA. The build reads these tables to generate the compact browser index. The dashboard never needs to download SQLite or query a server for the initial rankings.
+The build writes the anonymous results to `results.sqlite`. The `snapshot` table records the refresh date, `summary` stores each branch's count and range, `frequency` stores counts at each score and `gazette` identifies university reports. Term zero denotes calculated CGPA. The build reads these tables to generate the compact browser index. The dashboard never needs to download SQLite or query a server for the initial rankings.
 
 The build checks the public class pages, rejects unexpected formats or drops in coverage, and validates all counts, ranges and medians. A failed build leaves the previous deployment in place. Review the workflow log if the date on the dashboard stops advancing. The source's missing value marker, withheld grades and malformed entries are ignored. Numeric zero grades count.
 
@@ -88,6 +70,6 @@ node verify-remember.cjs
 node verify-live.cjs
 ```
 
-All browser tests accept the published site URL as their first argument. The dashboard test checks every field before scrolling in a simulated class of 2,112 and a branch of 87. It covers out-of-order pages, concurrency, retries, instant reuse and cache expiry. The private tests use synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test measures first and repeat opens of a small multi-page branch and checks a single lookup without recording student data.
+Use `node verify-gazette.cjs --public --all` for the hosted histories. The legacy browser tests accept a site URL as their first argument. The dashboard test checks every field before scrolling in a simulated class of 2,112 and a branch of 87. It covers out-of-order pages, concurrency, retries, instant reuse and cache expiry. The private tests use synthetic records. The persistence test starts a temporary Chrome profile twice and checks restoration, updates and removal. The optional live test measures first and repeat opens of a small multi-page branch and checks a single lookup without recording student data.
 
 Built by Aryan Sahu. Independent project, unaffiliated with the university or the two results providers.

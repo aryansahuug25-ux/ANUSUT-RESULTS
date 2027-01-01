@@ -303,3 +303,18 @@ main:has(.people) .search input{width:240px}
 #liveTable.officialRows th:nth-child(5){width:22%}
 #fullHistory{margin:12px 0}
 @media print{#fullHistory{display:none}}
+#allTerms{background:#fff;color:var(--teal);border:1px solid #beded7;padding:8px 13px;font-size:13px;border-radius:8px;font-weight:650}
+#allTerms:hover,#allTerms[aria-pressed="true"]{background:#e0f5ee;border-color:#88c3b6}
+#liveTable td:nth-child(4) small{display:block;font-size:10px;color:#885516}
+#liveTable.allTerms{table-layout:auto;min-width:max-content}
+#liveTable.allTerms tr>:is(th,td):nth-child(5),#liveTable.allTerms tr>:is(th,td):nth-child(6){display:none}
+#liveTable.allTerms tr>:is(th,td){width:auto;padding:12px 10px;white-space:nowrap}
+#liveTable.allTerms tr>:nth-child(2){min-width:160px;max-width:230px;white-space:normal}
+#liveTable.allTerms tr>:nth-child(n+7){min-width:67px}
+#liveTable.allTerms tr>:nth-child(4){color:var(--teal);font-weight:700}
+#liveTable.allTerms.filtered tr>:last-child{display:table-cell}
+@media(max-width:640px){
+ #liveTable.allTerms tr>:nth-child(2){min-width:124px;max-width:145px}
+ #liveTable.allTerms tr>:is(th,td){padding:12px 7px}
+ #liveTable.allTerms tr>:nth-child(n+7){min-width:56px}
+}

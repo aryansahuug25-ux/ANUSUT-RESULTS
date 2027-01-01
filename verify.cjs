@@ -10,7 +10,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.route('**/stats.js*',async r=>{
       if(!process.argv[2])return r.continue()
       const response=await r.fetch()
-      return r.fulfill({response,body:(await response.text()).replaceAll('"reader":true','"reader":false')})
+      return r.fulfill({response,body:(await response.text()).replaceAll('"reader":true','"reader":false').replace(/^const cohorts=.*$/m,'const cohorts={}')})
     })
     const mock=require('./mock-live.cjs')
     let active=0,peak=0
