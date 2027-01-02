@@ -58,7 +58,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     const checkAll=async expected=>{
       const count=await p.locator('#liveRows tr').evaluateAll(rows=>rows.filter((row,i)=>{
         const cells=row.cells
-        return row.dataset.loaded==='true'&&cells.length===6&&
+        return row.dataset.loaded==='true'&&cells.length===(location.hash.endsWith('/All')?6:6+results[year.value].length-1)&&
           cells[0].textContent==='#'+(i+1)&&!!cells[1].querySelector('button')?.textContent.trim()&&
           !!cells[2].textContent.trim()&&/^\d+\.\d{3}$/.test(cells[3].textContent)&&
           /^\d+\.\d{2}/.test(cells[4].textContent)&&cells[5].textContent.endsWith('%')
@@ -117,7 +117,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('[data-branch="CSAI"] a')
     await p.waitForSelector('#liveRows button')
     await checkAll(87)
-    assert.equal(await p.locator('#liveRows tr:first-child td:last-child').innerText(),'99.0%')
+    assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(6)').textContent(),'99.0%')
     await p.evaluate(()=>{
       document.getElementById('source').addEventListener('click',()=>{
         const table=document.getElementById('liveRows')

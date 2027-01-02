@@ -17,6 +17,11 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
     })
     await p.goto(base,{waitUntil:'domcontentloaded'})
     await p.waitForSelector('tr[data-branch]')
+    assert.equal(await p.inputValue('#term'),'-1')
+    await p.locator('tr[data-branch] a').first().click()
+    await p.waitForSelector('#liveRows tr')
+    assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')
+    assert.match(p.url(),/\/cgpa\//)
     const targets=await p.evaluate(all=>Object.entries(cohorts).reverse().flatMap(([year,o])=>{
       const terms=[[year+'-0',o.total]]
       for(let n=o.terms;n>0;n--){
@@ -51,7 +56,11 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
             window.addEventListener('hashchange',done,{once:true})
             location.hash=location.hash.split('/').slice(0,2).join('/')+'/'+code
           })
-          if(document.getElementById('liveRows').rows.length<count)throw Error('Incomplete branch')
+          const table=document.getElementById('liveTable')
+          const n=cohorts[document.getElementById('year').value].terms
+          if(table.tBodies[0].rows.length<count)throw Error('Incomplete branch')
+          if(!table.classList.contains('allTerms')||table.tHead.rows[0].cells.length!==6+n||
+             ![...table.tBodies[0].rows].every(row=>row.cells.length===6+n))throw Error('Semester columns missing')
         }
         return [branches.length,Math.round((performance.now()-started)/branches.length)]
       })
@@ -64,10 +73,11 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       assert.equal(await p.locator('#fullHistory').isVisible(),false)
       assert(await p.locator('#metrics').innerText().then(text=>/cgpa/i.test(text)))
       await p.locator('#closeProfile').click()
-      await p.locator('#allTerms').click()
+      assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')
       assert.equal(await p.locator('#liveRows tr:first-child td').count(),6+n)
       assert.equal(await p.locator('#liveRows tr:first-child td:last-child').isVisible(),true)
       await p.locator('#allTerms').click()
+      assert.equal(await p.locator('#liveRows tr:first-child td').count(),6)
       assert.equal(fetches.length,before)
       assert.deepEqual(errors,[])
     }

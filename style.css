@@ -151,7 +151,7 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #jumpForm{gap:8px}
 #rowNumber{width:80px;min-height:34px;padding:6px 8px}
 #jumpForm button{min-height:34px;padding:5px 13px;color:var(--teal)}
-.tableScroll{max-height:76vh;max-height:76dvh;overflow:auto;scrollbar-color:var(--track) var(--track)}
+.tableScroll{max-height:76vh;max-height:76dvh;overflow:auto;scrollbar-color:var(--muted) var(--track)}
 .tableScroll:focus-visible{outline-offset:-3px}
 .tableScroll thead{position:sticky;top:0;z-index:1;box-shadow:0 1px var(--border)}
 .tableScroll tr{scroll-margin-top:55px}
@@ -340,7 +340,9 @@ td,th{padding:12px 3px;font-size:12px}.ranking td,.ranking th{padding:12px 8px}
 #liveTable.allTerms{table-layout:auto;min-width:max-content}
 #liveTable.allTerms tr>:is(th,td):nth-child(5),#liveTable.allTerms tr>:is(th,td):nth-child(6){display:none}
 #liveTable.allTerms tr>:is(th,td){width:auto;padding:12px 10px;white-space:nowrap}
-#liveTable.allTerms tr>:nth-child(2){min-width:160px;max-width:230px;white-space:normal}
+#liveTable.allTerms tr>:nth-child(2){position:sticky;left:0;background:var(--panel);min-width:160px;max-width:230px;white-space:normal}
+#liveTable.allTerms thead tr>:nth-child(2){background:var(--surface)}
+#liveTable.allTerms tbody tr:hover>:nth-child(2){background:var(--hover)}
 #liveTable.allTerms tr>:nth-child(n+7){min-width:67px}
 #liveTable.allTerms tr>:nth-child(4){color:var(--teal);font-weight:700}
 #liveTable.allTerms.filtered tr>:last-child{display:table-cell}

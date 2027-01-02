@@ -173,8 +173,9 @@ const LiveResults=(()=>{
       student.name.toUpperCase().includes(needle)||student.roll.toUpperCase().includes(needle)
     ):list.rows
     byId('liveTable').classList.toggle('officialRows',!!bundle?.semester)
-    byId('allTerms').hidden=!bundle?.full
-    const expanded=bundle?.full&&byId('allTerms').getAttribute('aria-pressed')==='true'
+    const termCount=bundle?.full?bundle.terms:bundle?.semester?0:results[source.year].length-1
+    byId('allTerms').hidden=!termCount
+    const expanded=termCount>0&&byId('allTerms').getAttribute('aria-pressed')==='true'
     byId('liveTable').classList.toggle('allTerms',!!expanded)
     byId('allTerms').textContent=expanded?'Compact view':'All semesters'
     byId('sgpaLabel').textContent=latest?'Latest SGPA':'Sem '+(selectedTerm+1)+' SGPA'
@@ -182,7 +183,7 @@ const LiveResults=(()=>{
     byId('liveTable').classList.toggle('filtered',!!search)
     const headings=byId('liveTable').tHead.rows[0]
     while(headings.cells.length>6)headings.deleteCell(-1)
-    if(expanded)for(let i=1;i<=bundle.terms;i++)headings.append(node('th','Sem '+i))
+    if(expanded)for(let i=1;i<=termCount;i++)headings.append(node('th','Sem '+i))
     const fragment=document.createDocumentFragment()
     for(const student of entries){
       const tr=node('tr')
@@ -204,7 +205,10 @@ const LiveResults=(()=>{
       const cg=node('td',grade(student.cgpa,student.full?2:3))
       if(student.full&&student.cgpa!=null&&student.graded<student.marks.length)cg.append(node('small','Partial'))
       tr.append(node('td',rank),nameCell,node('td',student.roll),cg,sgpa,node('td',percentile))
-      if(expanded)for(const value of student.marks)tr.append(node('td',value==='-'?'Held':grade(value)))
+      if(expanded)for(let i=0;i<termCount;i++){
+        const value=student.full?student.marks[i]:student.semesters.get(i+1)
+        tr.append(node('td',value==='-'?'Held':grade(value)))
+      }
       fragment.append(tr)
     }
     body.replaceChildren(fragment)
@@ -622,6 +626,11 @@ const LiveResults=(()=>{
     if(config && (!bundle?.full||previousTerm===term) && before===bundle && source?.year===config.year && config.code===source.code && config.label===source.label){
       if(list?.complete)render()
       return
+    }
+    // A compact choice lasts for this view, including searches and term changes.
+    if(config&&(source?.year!==config.year||source?.code!==config.code||source?.label!==config.label)){
+      byId('allTerms').setAttribute('aria-pressed',String(!!config.code))
+      viewport.scrollLeft=0
     }
     source=config
     input.value=search=initialQuery

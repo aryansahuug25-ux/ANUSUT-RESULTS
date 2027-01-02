@@ -57,12 +57,6 @@ function showLeaderboard() {
   classQuery=''
 }
 
-function defaultResult(batch){
-  if(privateClasses.has(batch)||typeof gazette==='undefined')return 'cgpa'
-  const n=results[batch].length-1
-  return gazette[batch+'-'+n]?.reader?'sem'+n:'cgpa'
-}
-
 function openView() {
   el('viewer').close()
   el('profile').close()
@@ -70,7 +64,7 @@ function openView() {
   year.value = Object.hasOwn(results,batch) ? batch : [...privateClasses.keys()].sort().at(-1) || year.options[0].value
   activeClass=privateClasses.get(year.value)
   const terms = activeClass?.terms || results[year.value]
-  const preferred = selection || defaultResult(year.value)
+  const preferred = selection || 'cgpa'
   const cohort=!activeClass&&typeof cohorts!=='undefined'&&cohorts[year.value]
   term.replaceChildren()
   if(terms.at(-1)[0][1]) term.add(new Option(cohort?'Calculated CGPA':'Cumulative CGPA',-1))
@@ -474,14 +468,14 @@ el('report').onsubmit=e=>{
   const batch=String(Number(admission)+4)
   classQuery=text
   location.hash=admission&&Object.hasOwn(results,batch)&&!privateClasses.has(batch)
-    ?'#'+batch+'/'+defaultResult(batch)+'/All':route('All')
+    ?'#'+batch+'/cgpa/All':route('All')
 }
 el('updated').dateTime=refreshed
 el('updated').textContent=new Date(refreshed+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 Object.keys(results).reverse().forEach(y=>year.add(new Option(y,y)))
 year.onchange=()=>{
   const terms=privateClasses.get(year.value)?.terms
-  const result=terms&&!terms.at(-1)[0][1]?'sem'+(terms.findIndex(t=>t[0][1])+1):defaultResult(year.value)
+  const result=terms&&!terms.at(-1)[0][1]?'sem'+(terms.findIndex(t=>t[0][1])+1):'cgpa'
   location.hash='#'+year.value+'/'+result
 }
 term.onchange=()=>{location.hash=route(branch)}

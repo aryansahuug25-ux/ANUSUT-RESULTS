@@ -6,7 +6,7 @@ The dashboard covers NSUT graduating classes 2026–2029. Select a class, result
 
 ## Gazette student results
 
-NSUT Pulse preloads the selected graduating year in one request. Open a branch or **Class ranks** for all students. **All semesters** displays every SGPA next to the calculated CGPA. Select a name for the full chart. Changing the branch, selecting a semester, searching and opening a report all use the same in-memory class data.
+NSUT Pulse opens on calculated CGPA and preloads the selected graduating year in one request. Branches show all semester grades alongside CGPA by default. Switch to **Compact view** for a shorter table. **Class ranks** opens in compact view. Select a name for the full chart. Changing the branch, selecting a semester, searching and opening a report all use the same in-memory class data.
 
 The **Calculated CGPA** view divides the total credit points by the registered credits across graded regular semesters. It uses the printed totals before rounding the result to two decimals. This estimate may differ from the university's final credit selection, backlogs and later revisions. **Partial** marks a result with missing or ungraded semesters. A missing result stays blank. Published zeros remain zeros. Calculated rankings include partial averages.
 
