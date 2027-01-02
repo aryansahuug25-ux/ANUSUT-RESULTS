@@ -74,6 +74,15 @@ const LiveResults=(()=>{
       if(controller===detailRequest)control.disabled=false
     }
   }
+  function profilePosition(student,semester){
+    if(student.official)return semester===student.official?student:{}
+    if(!student.full&&semester===0)return student
+    // Search results and branch lists must not replace the original cohort.
+    const cohort=bundle?.rows||views.get(null)?.rows
+    if(cohort)return Leaderboard.profileRank(cohort,student,semester)
+    if(list?.complete&&!list.query)return Leaderboard.profileRank(list.rows,student,semester,!source.code)
+    return {}
+  }
   function profile(student){
     const control=byId('fullHistory')
     control.hidden=!student.official||!!student.history||student.duplicate
@@ -110,15 +119,20 @@ const LiveResults=(()=>{
     const valid=semesters.filter(([,s])=>s!=null)
     const best=valid.reduce((a,b)=>!a||b[1]>a[1]?b:a,null)
     const difference=x=>(x>0?'+':'')+grade(x)
-    if(!student.official||student.history)metric(student.full?(student.graded<student.marks.length?'Partial CGPA':'Calculated CGPA'):'CGPA',grade(student.cgpa,student.full?2:3))
-    else metric('Sem '+student.official+' SGPA',grade(student.semesters.get(student.official)))
-    if(median(-1)!=null&&student.cgpa!=null)metric('vs. '+student.branch+' median',difference(student.cgpa-median(-1)))
-    else metric('Graded terms',valid.length)
-    if(student.official&&!student.history)metric('Rank',student.rank?'#'+student.rank:'—')
-    else metric(best?'Best · Sem '+best[0]:'Best SGPA',best?grade(best[1]):'—')
+    const singleTerm=student.official&&!student.history
+    const overall=profilePosition(student,singleTerm?student.official:0)
+    if(singleTerm)metric('Sem '+student.official+' SGPA',grade(student.semesters.get(student.official)))
+    else metric(student.full?(student.graded<student.marks.length?'Partial CGPA':'Calculated CGPA'):'CGPA',grade(student.cgpa,student.full?2:3))
+    metric(singleTerm?'Branch rank':'CGPA branch rank',rankText(overall.branchRank))
+    metric(singleTerm?'Class rank':'CGPA class rank',rankText(overall.classRank))
+    const highlights=[]
+    if(median(-1)!=null&&student.cgpa!=null)highlights.push(difference(student.cgpa-median(-1))+' vs. '+student.branch+' median')
+    if(best)highlights.push('Best SGPA '+grade(best[1])+' in Sem '+best[0])
+    if(highlights.length)metrics.append(node('p',highlights.join('  ·  ')))
     let compared=false
     for(const [semester,sgpa] of semesters){
       const row=node('div')
+      const ranks=profilePosition(student,semester)
       const track=node('div')
       const bar=node('i')
       const ref=semester<terms.length?median(semester-1):null
@@ -131,13 +145,14 @@ const LiveResults=(()=>{
         track.append(marker)
         compared=true
       }
-      row.append(node('span','Sem '+semester),track,node('b',grade(sgpa)),node('small',ref==null?'—':grade(ref)))
+      row.append(node('span','Sem '+semester),track,node('b',grade(sgpa)),node('small',grade(ref)),
+        node('strong',rankText(ranks.branchRank)),node('strong',rankText(ranks.classRank)))
       chart.append(row)
     }
     if(semesters.length){
       const header=node('div')
       header.className='chartKey'
-      header.append(node('span','Term'),node('span','Score out of 10'),node('span','SGPA'),node('span','Median'))
+      for(const title of ['Term','Score out of 10','SGPA','Median','Branch rank','Class rank'])header.append(node('span',title))
       chart.prepend(header)
     }else chart.append(node('p','No semester scores available yet.'))
     const last=valid.at(-1),previous=valid.at(-2)

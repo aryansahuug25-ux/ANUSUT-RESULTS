@@ -43,4 +43,16 @@ const selected=Leaderboard.rankedView(positions,'UCA')
 assert.deepEqual(selected.map(s=>[s.branchRank,s.classRank]),[[1,2],[1,2],[3,5],[4,6]])
 assert.deepEqual(selected.map(s=>s.rank),[1,1,3,4])
 assert.deepEqual(selected.map(s=>s.percentile),[100,100,50,25])
+const histories=rows.map(({code,score},i)=>({
+  code,cgpa:score,semesters:new Map([[1,score],[2,scores.at(-i-1)]]),repeats:i===1?1:0
+}))
+const pair=({branchRank,classRank})=>[branchRank,classRank]
+for(const [i,row] of histories.entries()){
+  assert.deepEqual(pair(Leaderboard.profileRank(histories,row,0)),pair(all[i]))
+}
+assert.deepEqual(pair(Leaderboard.profileRank(histories,histories[4],1)),[4,6])
+assert.deepEqual(pair(Leaderboard.profileRank(histories,histories[4],2)),[1,2])
+assert.deepEqual(pair(Leaderboard.profileRank(histories,histories[0],2)),[null,null])
+assert.deepEqual(pair(Leaderboard.profileRank(histories,histories[5],1)),[5,7])
+assert.deepEqual(pair(Leaderboard.profileRank(histories,histories[4],1,false)),[4,null])
 console.log('Verified '+count+' branch and term mappings.')

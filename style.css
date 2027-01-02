@@ -201,18 +201,21 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 
 
 #liveTable td button span{display:inline-block;margin-left:8px;padding:2px 6px;background:var(--surface);border-radius:6px;color:var(--teal);font-size:11px}
-#profile{width:min(570px,94vw);max-height:92dvh}
+#profile{width:min(680px,94vw);max-height:92dvh}
 #profile h2{line-height:1.2}
 #profile .eyebrow{margin-bottom:5px}
 #profileMode{font-size:12px}
 #metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0}
-#metrics div{padding:13px 12px;background:var(--surface);border-radius:12px;display:flex;flex-direction:column;justify-content:space-between}
+#metrics div{padding:13px 12px;background:var(--surface);border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
 #metrics div:first-child{background:#6753bf;color:white}
 #metrics div:first-child small{color:#d5fcf4}
 #metrics b{font-size:23px;letter-spacing:-.7px}
-#metrics small{font-size:12px}
+#metrics small{font-size:12px;font-weight:550;text-wrap:balance}
+#metrics p{grid-column:1/-1;margin:2px 0 0;font-size:12px}
 #performance h3{margin:16px 0 6px}
-#progress>div{display:grid;grid-template-columns:50px minmax(0,1fr) 48px 54px;gap:10px;align-items:center;padding:9px 0;font-size:14px;text-align:right}
+#progress>div{display:grid;grid-template-columns:50px minmax(0,1fr) 48px 54px 86px 76px;gap:10px;align-items:center;padding:9px 0;font-size:14px;text-align:right;break-inside:avoid}
+#progress strong{color:var(--teal);font-weight:620}
+#progress small{color:var(--muted);font-size:inherit}
 #progress>div>span:first-child,#progress>div>span:nth-child(2){text-align:left}
 #progress .chartKey{font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
 #progress div div{height:9px;background:var(--track);border-radius:8px;position:relative}
@@ -302,9 +305,11 @@ main:has(.people) .search input{width:240px}
  #metrics div{padding:10px 8px}
  #metrics small{font-size:11px}
  #metrics b{font-size:19px}
- #progress>div{grid-template-columns:44px minmax(0,1fr) 38px 44px;gap:6px;font-size:13px}
- #progress .chartKey{font-size:11px}
- #progress>div>span:nth-child(2){font-size:0}
+ #progress>div{grid-template-columns:1fr .9fr 1fr 1.15fr 1.1fr;gap:7px 5px;font-size:13px}
+ #progress .chartKey{font-size:11px;align-items:end;line-height:1.25}
+ #progress .chartKey span:nth-child(2){display:none}
+ #progress div div{grid-column:1/-1;grid-row:2;height:5px}
+ #progress div div span{height:11px}
  .brand{font-size:18px}.brand img{width:30px;margin-right:3px}
 
  .title .tools,.section-head .tools{width:100%}

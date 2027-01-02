@@ -49,6 +49,22 @@ const Leaderboard = (() => {
       return {...row,rank,percentile:rank==null?null:100*(total-rank+1)/total}
     })
   }
+  // For one profile, count strictly higher scores in the original class.
+  // Semester lists include repeated gazette entries, while CGPA counts each history once.
+  function profileRank(rows,student,semester,wholeClass=true){
+    const scoreOf=row=>semester===0?row.cgpa:row.semesters.get(semester)
+    const score=scoreOf(student)
+    if(score==null)return {branchRank:null,classRank:null}
+    let branchRank=1,classRank=1
+    for(const row of rows){
+      const value=scoreOf(row)
+      if(value==null||value<=score)continue
+      const count=semester>0&&(row.repeats&(1<<(semester-1)))?2:1
+      classRank+=count
+      if(row.code===student.code)branchRank+=count
+    }
+    return {branchRank,classRank:wholeClass?classRank:null}
+  }
   // Snapshot and paginated fallback sources already provide CGPA positions.
   function providerClass(rows){
     return rankClass(rows,row=>row.rank).map(row=>({...row,classRank:row.rank}))
@@ -60,5 +76,5 @@ const Leaderboard = (() => {
       return {...row,rank,percentile:rank==null?null:Math.round(100*(group.length-rank)/group.length)}
     })
   }
-  return {filters,branches,rankClass,rankedView,providerClass,branchRows}
+  return {filters,branches,rankClass,rankedView,profileRank,providerClass,branchRows}
 })()

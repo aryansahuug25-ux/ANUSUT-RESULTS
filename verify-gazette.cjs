@@ -15,7 +15,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const path=new URL(r.request().url()).pathname.split('/').at(-1)||'index.html'
       return r.fulfill({path:path==='stats.js'?'dist/stats.js':path})
     })
-    await p.goto(base+'?v=dual-ranks',{waitUntil:'domcontentloaded'})
+    await p.goto(base+'?v=profile-ranks',{waitUntil:'domcontentloaded'})
     await p.waitForSelector('tr[data-branch]')
     assert.equal(await p.inputValue('#term'),'-1')
     await p.locator('tr[data-branch] a').first().click()
@@ -32,6 +32,25 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       return terms.reverse()
     }),process.argv.includes('--all'))
     assert.equal(targets.length,process.argv.includes('--all')?24:8)
+    async function checkProfile(){
+      const matches=await p.evaluate(()=>{
+        const rows=document.getElementById('liveRows').rows
+        const row=rows[Math.floor(rows.length/2)]
+        row.querySelector('button').click()
+        const term=Number(document.getElementById('term').value)
+        const metrics=[...document.querySelectorAll('#metrics b')]
+        const semesters=[...document.querySelectorAll('#progress>div:not(.chartKey)')]
+        const ranks=term===-1?metrics.slice(1):[...semesters[term].querySelectorAll('strong')]
+        return ranks.length===2&&ranks.every((rank,i)=>rank.textContent===row.cells[i].textContent)&&
+          metrics[0].textContent===row.cells[4].firstChild.textContent&&
+          semesters.every((result,i)=>{
+            const graded=Number.isFinite(parseFloat(row.cells[7+i].textContent))
+            const positions=[...result.querySelectorAll('strong')]
+            return positions.length===2&&positions.every(el=>graded?/^#[1-9]\d*$/.test(el.textContent):el.textContent==='—')
+          })
+      })
+      assert(matches,'Profile ranks must agree with the active table and available semesters')
+    }
     for(const [id,total] of targets){
       const [year,term]=id.split('-')
       const start=Date.now()
@@ -51,6 +70,8 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       console.log(id,total,'rows, class ms',elapsed,'verified',valid,'response',fetches.at(-1))
       assert(valid)
       const before=fetches.length
+      await checkProfile()
+      await p.locator('#closeProfile').click()
       const timing=await p.evaluate(async()=>{
         const table=document.getElementById('liveTable')
         const cells=table.tHead.rows[0].cells
@@ -93,17 +114,21 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       })
       assert.equal(fetches.length,before)
       console.log(timing[0],'branches, mean ms',timing[1])
-      await p.locator('#liveRows button').first().click()
+      await checkProfile()
       assert(await p.locator('#profile').isVisible())
       const n=await p.evaluate(()=>cohorts[document.getElementById('year').value].terms)
       assert.equal(await p.locator('#progress>div').count(),n+1)
       assert.equal(await p.locator('#fullHistory').isVisible(),false)
       assert(await p.locator('#metrics').innerText().then(text=>/cgpa/i.test(text)))
+      await p.setViewportSize({width:375,height:812})
+      assert(await p.evaluate(()=>{
+        const dialog=document.getElementById('profile')
+        return dialog.scrollWidth<=dialog.clientWidth+1&&[...dialog.querySelectorAll('#metrics b,#progress strong')].every(el=>el.offsetWidth>0&&el.scrollWidth<=el.clientWidth+1)
+      }),'Mobile profile ranks must fit the dialog')
       await p.locator('#closeProfile').click()
       assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')
       assert.equal(await p.locator('#liveRows tr:first-child td').count(),7+n)
       assert.equal(await p.locator('#liveRows tr:first-child td:last-child').isVisible(),true)
-      await p.setViewportSize({width:375,height:812})
       assert.equal(await p.locator('#liveTable th:nth-child(-n+2):visible').count(),2)
       assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(-n+2):visible').count(),2)
       assert.equal(await p.locator('#liveTable th:nth-child(n+8):visible').count(),n)
