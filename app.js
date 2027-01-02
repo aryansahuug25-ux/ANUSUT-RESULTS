@@ -90,8 +90,11 @@ function openView() {
   branch = !activeClass&&selected==='All'?'All':summary.slice(1).find(row=>row[0]===selected)?.[0]
   namedView=!!(branch && activeClass)
   metric = term.value==='-1'?'CGPA':'SGPA'
-  el('source').href=branch==='All'?route():route('All')
-  el('source').textContent=branch==='All'?'Branches':'Class ranks'
+  el('overview').href=route()
+  el('overview').classList.toggle('active',branch!=='All')
+  el('source').href=route('All')
+  el('source').classList.toggle('active',branch==='All')
+  document.body.classList.remove('searchOpen')
   el('title').textContent=branch==='All'?'Class of '+year.value+' rankings':branch ? branch+' results' : 'Results dashboard'
   document.title = el('title').textContent+' · '+year.value+' | NSUT Pulse'
   el('heading').textContent=namedView?'Student results':branch?'Score rankings':'Branch comparison'
@@ -107,7 +110,7 @@ function openView() {
   el('clear').hidden=!privateClasses.size&&!hasSaved
   el('clear').textContent=hasSaved?'Forget all':'Clear roster'
   el('clear').title=hasSaved?'Remove all rosters from this browser and tab':'Close the roster in this tab'
-  el('lookup').lastChild.textContent=activeClass?(branch?'Search roster':'Search branches'):'Find student'
+  el('lookup').ariaLabel=activeClass?(branch?'Search roster':'Search branches'):'Find student'
   el('source').hidden=!!activeClass
   el('accessTitle').textContent=activeClass?'Private roster · Class of '+year.value:'Private files'
   el('accessHint').textContent=activeClass?
@@ -120,7 +123,7 @@ function openView() {
   el('importLabel').textContent=privateClasses.size?'Add or update':'Open roster'
   for(const option of year.options) {
     const cls=privateClasses.get(option.value)
-    option.textContent=option.value+(cls?.savedAt?' · Saved':cls?' · Tab':'')
+    option.textContent='Class of '+option.value+(cls?.savedAt?' · Saved':cls?' · Tab':'')
   }
   if(activeClass?.students.some(s=>s.duplicate)) el('accessHint').textContent+=' Repeated roll numbers in the source are flagged and kept separate.'
   document.querySelector('#scores table').classList.toggle('people',namedView)
@@ -133,9 +136,9 @@ function openView() {
   dir=branch?1:-1
   const stats=branch?summary.find(row=>row[0]===branch):summary[0]
   el('cards').innerHTML=[3,4,2,1].map((k,i)=>`
-    <article>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass||report||cohort?'Graded students':'Students'][i]}
+    <article><span><svg class="statIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>${['Median '+metric,'Highest '+metric,'Lowest '+metric,activeClass||report||cohort?'Graded students':'Students'][i]}</span>
       <b>${k===1?stats[k].toLocaleString('en-US'):fmt(stats[k])}</b>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg>
+      ${miniChart(k,i)}
     </article>`).join('')
   rankings=[]
   if(branch) buildRanking(stats[1])
@@ -176,9 +179,47 @@ function buildRanking(total) {
     </div>`).join('')
 }
 
+const glyphs=[
+ 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+ 'M4 5h16v12H4zM8 21h8m-4-4v4M10 8l-3 3 3 3m4-6 3 3-3 3',
+ 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ 'M3 20V4m0 16h18M7 15l4-5 4 2 6-8m-5 0h5v5',
+ 'M12 2a5 5 0 0 0-5 4 4 4 0 0 0-3 6 5 5 0 0 0 3 8c1 2 4 2 5 0 2 2 4 2 5 0a5 5 0 0 0 3-8 4 4 0 0 0-3-6 5 5 0 0 0-5-4v18M7 6v3m10-3v3M4 12h3l2 2m11-2h-3l-2 2',
+ 'M5 6c0-4 14-4 14 0S5 10 5 6v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0',
+ 'M3 9a15 15 0 0 1 18 0M6 13a10 10 0 0 1 12 0m-9 4a5 5 0 0 1 6 0m-3 3h.01',
+ 'M14 2 4 14h7l-1 8 10-13h-7z',
+ 'M4 4h16v16H4zM8 8l8 8m0-8-8 8',
+ 'M3 20h18M5 20V8m5 12V8m4 12V8m5 12V8M2 8l10-5 10 5z',
+ 'M6 3c0 10 12 8 12 18M18 3c0 10-12 8-12 18M7 6h10M7 18h10',
+ 'M8 6l-6 6 6 6m8 0 6-6-6-6M14 4l-4 16'
+]
+const branchIcons={CSAI:4,CS:11,CSE:11,CSDS:5,CSDA:3,MAC:8,IT:1,ITNS:6,ECIOT:6,CIOT:6,EE:7,ECE:2,ECAM:2,CE:9,BT:10,BS:10,ME:8,MEEV:7,ICE:3,VLSI:2,VSLI:2,GI:9}
+function branchIcon(code){
+  const i=branchIcons[code]??1
+  return '<svg aria-hidden="true" class="branchIcon tint'+(i%7)+'" viewBox="0 0 24 24"><path d="'+glyphs[i]+'"/></svg>'
+}
+function miniChart(column,index){
+  const samples=summary.slice(1).filter(row=>row[column]!=null)
+  if(samples.length<2)return ''
+  const values=samples.map(row=>row[column])
+  const max=Math.max(...values), min=index===3?0:Math.min(...values)
+  const pts=values.map((n,j)=>[2+j*104/(values.length-1),35-29*(max===min ? .5 : (n-min)/(max-min))])
+  const title=['Median','Highest','Lowest','Students'][index]+' by branch · '+samples.map(row=>row[0]+' '+row[column]).join(' · ')
+  let path='M'+pts[0].join(' ')
+  pts.slice(1).forEach(([x,y],j)=>{
+    const mid=(x+pts[j][0])/2
+    path+=' C'+[mid,pts[j][1],mid,y,x,y].join(' ')
+  })
+  const focus=samples.findIndex(row=>row[0]===branch)
+  const point=focus<0?'':'<circle cx="'+pts[focus][0]+'" cy="'+pts[focus][1]+'" r="3" fill="currentColor" stroke="var(--panel)" stroke-width="1.3"/>'
+  const bars=pts.map(([x,y])=>'<rect x="'+(x-1.8)+'" y="'+y+'" width="3.6" height="'+(37-y)+'" rx="1.7"/>').join('')
+  return '<svg class="spark" viewBox="0 0 108 40" role="img"><title>'+escapeHTML(title)+'</title>'+
+    (index===3?bars:'<defs><linearGradient id="fill'+index+'" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".36"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path fill="url(#fill'+index+')" d="'+path+' L106 40H2Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="'+path+'"/>')+point+'</svg>'
+}
+
 function branchRow([code,n,low,median,high]) {
   return `<tr data-branch="${code}">
-    <td><a href="${route(code)}" aria-label="View ${code} results">${year.value==='2028'&&code==='BT'&&!activeClass&&(officialTerm()||typeof cohorts!=='undefined'&&cohorts[year.value])?'BT + BS':code}</a></td>
+    <td><a href="${route(code)}" aria-label="View ${code} results">${branchIcon(code)}${year.value==='2028'&&code==='BT'&&!activeClass&&(officialTerm()||typeof cohorts!=='undefined'&&cohorts[year.value])?'BT + BS':code}</a></td>
     <td>${n}</td><td>${fmt(low)}</td><td>${fmt(median)}</td><td>${fmt(high)}</td>
     <td>${n?`<div class="track"><i style="left:${low*10}%;width:${10*(high-low)}%"></i><em style="left:${median*10}%"></em></div>`:'Awaiting grades'}</td>
   </tr>`
@@ -402,9 +443,29 @@ el('lookup').onclick=()=>{
     query.scrollIntoView({block:'center'})
     return
   }
+  document.body.classList.add('searchOpen')
   el('roll').focus()
   el('roll').scrollIntoView({block:'center'})
 }
+function applyTheme(light){
+  document.documentElement.classList.toggle('light',light)
+  el('theme').title=el('theme').ariaLabel=light?'Switch to dark theme':'Switch to light theme'
+}
+try{applyTheme(localStorage.getItem('pulse-appearance')==='light')}catch{}
+el('theme').onclick=()=>{
+  const light=!document.documentElement.classList.contains('light')
+  applyTheme(light)
+  try{localStorage.setItem('pulse-appearance',light?'light':'dark')}catch{}
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')document.body.classList.remove('searchOpen')
+  if(event.key!=='/'||event.ctrlKey||event.metaKey||event.altKey||event.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return
+  event.preventDefault()
+  el('lookup').click()
+})
+document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('.actions'))document.body.classList.remove('searchOpen')
+})
 el('report').onsubmit=e=>{
   e.preventDefault()
   const text=el('roll').value.trim()

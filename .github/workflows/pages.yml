@@ -61,7 +61,7 @@ jobs:
           node --check stats.js
           node validate.mjs
           mkdir dist
-          cp index.html style.css pulse.svg app.js roster.js storage.js leaderboard.js live.js roster-template.csv dist/
+          cp index.html style.css pulse.svg dusk.svg inter.woff2 inter-LICENSE.txt app.js roster.js storage.js leaderboard.js live.js roster-template.csv dist/
       - name: Build SQLite and browser indexes
         env:
           PUBLIC_RESULTS_APPROVED: ${{ !inputs.snapshot && vars.PUBLIC_RESULTS_APPROVED == 'true' }}
