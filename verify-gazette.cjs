@@ -15,7 +15,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const path=new URL(r.request().url()).pathname.split('/').at(-1)||'index.html'
       return r.fulfill({path:path==='stats.js'?'dist/stats.js':path})
     })
-    await p.goto(base+'?v=profile-ranks',{waitUntil:'domcontentloaded'})
+    await p.goto(base+'?v=rank-changes',{waitUntil:'domcontentloaded'})
     await p.waitForSelector('tr[data-branch]')
     assert.equal(await p.inputValue('#term'),'-1')
     await p.locator('tr[data-branch] a').first().click()
@@ -46,7 +46,16 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
           semesters.every((result,i)=>{
             const graded=Number.isFinite(parseFloat(row.cells[7+i].textContent))
             const positions=[...result.querySelectorAll('strong')]
-            return positions.length===2&&positions.every(el=>graded?/^#[1-9]\d*$/.test(el.textContent):el.textContent==='—')
+            return positions.length===2&&positions.every((el,j)=>{
+              if(graded?!/^#[1-9]\d*$/.test(el.textContent):el.textContent!=='—')return false
+              const badge=el.parentElement.querySelector('.rankChange')
+              const previous=semesters[i-1]?.querySelectorAll('strong')[j]?.textContent
+              if(!graded||!previous||previous==='—')return !badge
+              const change=Number(previous.slice(1))-Number(el.textContent.slice(1))
+              const expected=change>0?'↑ '+change:change<0?'↓ '+(-change):'Same'
+              return badge?.textContent===expected&&badge.classList.contains(change>0?'up':change<0?'down':'same')&&
+                badge.getAttribute('aria-label').includes('Sem '+i)
+            })
           })
       })
       assert(matches,'Profile ranks must agree with the active table and available semesters')
@@ -123,7 +132,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       await p.setViewportSize({width:375,height:812})
       assert(await p.evaluate(()=>{
         const dialog=document.getElementById('profile')
-        return dialog.scrollWidth<=dialog.clientWidth+1&&[...dialog.querySelectorAll('#metrics b,#progress strong')].every(el=>el.offsetWidth>0&&el.scrollWidth<=el.clientWidth+1)
+        return dialog.scrollWidth<=dialog.clientWidth+1&&[...dialog.querySelectorAll('#metrics b,#progress strong,.semesterRank,.rankChange')].every(el=>el.offsetWidth>0&&el.scrollWidth<=el.clientWidth+1)
       }),'Mobile profile ranks must fit the dialog')
       await p.locator('#closeProfile').click()
       assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')

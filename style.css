@@ -201,7 +201,7 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 
 
 #liveTable td button span{display:inline-block;margin-left:8px;padding:2px 6px;background:var(--surface);border-radius:6px;color:var(--teal);font-size:11px}
-#profile{width:min(680px,94vw);max-height:92dvh}
+#profile{width:min(746px,94vw);max-height:92dvh}
 #profile h2{line-height:1.2}
 #profile .eyebrow{margin-bottom:5px}
 #profileMode{font-size:12px}
@@ -213,8 +213,16 @@ dialog input,dialog .primary{width:100%;margin:6px 0 14px}
 #metrics small{font-size:12px;font-weight:550;text-wrap:balance}
 #metrics p{grid-column:1/-1;margin:2px 0 0;font-size:12px}
 #performance h3{margin:16px 0 6px}
-#progress>div{display:grid;grid-template-columns:50px minmax(0,1fr) 48px 54px 86px 76px;gap:10px;align-items:center;padding:9px 0;font-size:14px;text-align:right;break-inside:avoid}
+#progress>div{display:grid;grid-template-columns:50px minmax(0,1fr) 48px 54px 114px 120px;gap:10px;align-items:center;padding:9px 0;font-size:14px;text-align:right;break-inside:avoid}
 #progress strong{color:var(--teal);font-weight:620}
+.semesterRank{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.rankChange{color:var(--muted);font-size:12px;font-weight:650;line-height:1.5;white-space:nowrap;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.rankChange.up{color:#51df91}
+.rankChange.down{color:#ff858a}
+.light .rankChange.up{color:#057337}
+.light .rankChange.down{color:#bc2637}
+#rankHint{font-size:12px;margin:0 0 5px}
+#performance:not(:has(.rankChange)) #rankHint{display:none}
 #progress small{color:var(--muted);font-size:inherit}
 #progress>div>span:first-child,#progress>div>span:nth-child(2){text-align:left}
 #progress .chartKey{font-size:12px;color:var(--muted);border-bottom:1px solid var(--border)}
@@ -306,6 +314,8 @@ main:has(.people) .search input{width:240px}
  #metrics small{font-size:11px}
  #metrics b{font-size:19px}
  #progress>div{grid-template-columns:1fr .9fr 1fr 1.15fr 1.1fr;gap:7px 5px;font-size:13px}
+ .semesterRank{flex-direction:column;align-items:flex-end;gap:2px}
+ .rankChange{font-size:11px;padding:0 4px}
  #progress .chartKey{font-size:11px;align-items:end;line-height:1.25}
  #progress .chartKey span:nth-child(2){display:none}
  #progress div div{grid-column:1/-1;grid-row:2;height:5px}
@@ -335,6 +345,8 @@ td,th{padding:12px 3px;font-size:12px}.ranking td,.ranking th{padding:12px 8px}
  body:has(#profile[open])>*:not(#profile){display:none!important}
  #profile[open]{position:static;width:100%;max-width:none;max-height:none;height:auto;border:none;box-shadow:none;overflow:visible;print-color-adjust:exact}
  #profile::backdrop{background:var(--panel)}
+ #profile .rankChange.up{color:#057337}
+ #profile .rankChange.down{color:#bc2637}
  .reportActions,#closeProfile{display:none}
 }
 #liveTable.officialRows tr>*:nth-child(5){display:none}

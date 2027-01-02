@@ -83,6 +83,24 @@ const LiveResults=(()=>{
     if(list?.complete&&!list.query)return Leaderboard.profileRank(list.rows,student,semester,!source.code)
     return {}
   }
+  function semesterRank(current,previous,semester){
+    const cell=node('span')
+    cell.className='semesterRank'
+    cell.append(node('strong',rankText(current)))
+    if(current==null||previous==null)return cell
+    // Smaller rank numbers are better. Equal ranks have no direction.
+    const change=previous-current
+    const places=Math.abs(change)
+    const direction=change>0?'up':change<0?'down':'same'
+    const badge=node('span',change===0?'Same':(change>0?'↑ ':'↓ ')+places)
+    badge.className='rankChange '+direction
+    const description=change===0?'Rank unchanged':'Moved '+direction+' '+places+(places===1?' place':' places')
+    badge.title=description+' from #'+previous+' in Sem '+(semester-1)
+    badge.setAttribute('role','img')
+    badge.setAttribute('aria-label',badge.title)
+    cell.append(badge)
+    return cell
+  }
   function profile(student){
     const control=byId('fullHistory')
     control.hidden=!student.official||!!student.history||student.duplicate
@@ -129,10 +147,11 @@ const LiveResults=(()=>{
     if(median(-1)!=null&&student.cgpa!=null)highlights.push(difference(student.cgpa-median(-1))+' vs. '+student.branch+' median')
     if(best)highlights.push('Best SGPA '+grade(best[1])+' in Sem '+best[0])
     if(highlights.length)metrics.append(node('p',highlights.join('  ·  ')))
-    let compared=false
+    let compared=false,previousSemester,previousRanks
     for(const [semester,sgpa] of semesters){
       const row=node('div')
       const ranks=profilePosition(student,semester)
+      const prior=previousSemester===semester-1?previousRanks:null
       const track=node('div')
       const bar=node('i')
       const ref=semester<terms.length?median(semester-1):null
@@ -146,8 +165,11 @@ const LiveResults=(()=>{
         compared=true
       }
       row.append(node('span','Sem '+semester),track,node('b',grade(sgpa)),node('small',grade(ref)),
-        node('strong',rankText(ranks.branchRank)),node('strong',rankText(ranks.classRank)))
+        semesterRank(ranks.branchRank,prior?.branchRank,semester),
+        semesterRank(ranks.classRank,prior?.classRank,semester))
       chart.append(row)
+      previousSemester=semester
+      previousRanks=ranks
     }
     if(semesters.length){
       const header=node('div')

@@ -98,6 +98,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('#jumpForm button')
     await p.click('#liveRows tr:last-child button')
     assert.equal(await p.innerText('#personName'),'Test student 2112')
+    assert.deepEqual(await p.locator('#progress .rankChange').allTextContents(),['Same','Same'])
     await p.click('#closeProfile')
     await p.locator('#liveViewport').evaluate(v=>v.scrollTop=0)
     await p.fill('#liveQuery','2025ueex2111')

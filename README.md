@@ -10,6 +10,8 @@ NSUT Pulse opens on calculated CGPA and preloads the selected graduating year in
 
 Select a student to see their CGPA branch and class ranks at the top of the report and both ranks beside each semester’s SGPA. The report uses the full graduating class already in memory, even when opened from a branch or a search. A dash indicates a missing grade or an unavailable rank.
 
+Green ↑ and red ↓ show places gained and lost since the immediately preceding semester. **Same** means an unchanged rank. No comparison appears for the first semester or when either rank is missing.
+
 The **Calculated CGPA** view divides the total credit points by the registered credits across graded regular semesters. It uses the printed totals before rounding the result to two decimals. This estimate may differ from the university's final credit selection, backlogs and later revisions. **Partial** marks a result with missing or ungraded semesters. A missing result stays blank. Published zeros remain zeros. Calculated rankings include partial averages.
 
 A history combines the same roll number and normalized name only. Conflicting names remain separate. Repeated entries in one report stay visible in that semester but count once in a history. BT and BS share UBT in the 2028 gazettes.
