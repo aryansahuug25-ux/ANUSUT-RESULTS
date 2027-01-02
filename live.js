@@ -87,6 +87,10 @@ const LiveResults=(()=>{
     const cell=node('span')
     cell.className='semesterRank'
     cell.append(node('strong',rankText(current)))
+    appendRankChange(cell,current,previous,semester)
+    return cell
+  }
+  function appendRankChange(cell,current,previous,semester){
     if(current==null||previous==null)return cell
     // Smaller rank numbers are better. Equal ranks have no direction.
     const change=previous-current
@@ -95,11 +99,10 @@ const LiveResults=(()=>{
     const badge=node('span',change===0?'Same':(change>0?'↑ ':'↓ ')+places)
     badge.className='rankChange '+direction
     const description=change===0?'Rank unchanged':'Moved '+direction+' '+places+(places===1?' place':' places')
-    badge.title=description+' from #'+previous+' in Sem '+(semester-1)
+    badge.title=description+' from #'+previous+' in Sem '+(semester-1)+' to #'+current+' in Sem '+semester
     badge.setAttribute('role','img')
     badge.setAttribute('aria-label',badge.title)
     cell.append(badge)
-    return cell
   }
   function profile(student){
     const control=byId('fullHistory')
@@ -219,6 +222,15 @@ const LiveResults=(()=>{
     byId('sgpaLabel').textContent=latest?'Latest SGPA':'Sem '+(selectedTerm+1)+' SGPA'
     byId('liveTable').classList.toggle('branchView',!!source.code)
     const headings=byId('liveTable').tHead.rows[0]
+    const changes=bundle?.changes
+    for(const cell of [headings.cells[0],headings.cells[1]]){
+      cell.querySelector('.rankPeriod')?.remove()
+      if(changes){
+        const period=node('span','S'+(changes.semester-1)+' → S'+changes.semester)
+        period.className='rankPeriod'
+        cell.append(period)
+      }
+    }
     while(headings.cells.length>7)headings.deleteCell(-1)
     if(expanded)for(let i=1;i<=termCount;i++)headings.append(node('th','Sem '+i))
     const fragment=document.createDocumentFragment()
@@ -240,8 +252,15 @@ const LiveResults=(()=>{
       const percentile=student.percentile==null?'—':student.percentile.toFixed(1)+'%'
       const cg=node('td',grade(student.cgpa,student.full?2:3))
       if(student.full&&student.cgpa!=null&&student.graded<student.marks.length)cg.append(node('small','Partial'))
-      tr.append(node('td',rankText(student.branchRank)),node('td',rankText(student.classRank)),
-        nameCell,node('td',student.roll),cg,sgpa,node('td',percentile))
+      const branchCell=node('td',rankText(student.branchRank))
+      const classCell=node('td',rankText(student.classRank))
+      if(changes){
+        const now=changes.current.get(student.historyId)
+        const prior=changes.previous.get(student.historyId)
+        appendRankChange(branchCell,now?.branchRank,prior?.branchRank,changes.semester)
+        appendRankChange(classCell,now?.classRank,prior?.classRank,changes.semester)
+      }
+      tr.append(branchCell,classCell,nameCell,node('td',student.roll),cg,sgpa,node('td',percentile))
       if(expanded)for(let i=0;i<termCount;i++){
         const value=student.full?student.marks[i]:student.semesters.get(i+1)
         tr.append(node('td',value==='-'?'Held':grade(value)))
@@ -343,7 +362,7 @@ const LiveResults=(()=>{
       if(version!==meta.digest)throw Error('History version changed')
       const data=JSON.parse(new TextDecoder().decode(bytes))
       if(String(data.year)!==year||data.students.length!==meta.total||results[year].length!==meta.terms+1)throw Error('Wrong cohort')
-      const rows=data.students.map(([roll,name,marks,cgpa,repeats,graded,conflict])=>{
+      const rows=data.students.map(([roll,name,marks,cgpa,repeats,graded,conflict],historyId)=>{
         const match=/^(20\d\d)(U[A-Z]{2})\d{3,6}$/.exec(roll)
         if(!match||Number(match[1])+4!==Number(year)||!name||marks.length!==meta.terms||
           (cgpa!=null&&score(cgpa)!==cgpa))throw Error('Student data mismatch')
@@ -352,7 +371,7 @@ const LiveResults=(()=>{
         const branch=branches.length===1?branches[0]:null
         const label=code==='UBT'&&year==='2028'?'BT + BS':branches.join(' + ')||code
         const semesters=new Map(marks.map((value,i)=>[i+1,score(value)]))
-        return {code,roll,name,cgpa,branch,label,semesters,marks,repeats,graded,conflict,full:true}
+        return {historyId,code,roll,name,cgpa,branch,label,semesters,marks,repeats,graded,conflict,full:true}
       })
       if(bundle===task)task.rows=rows
     }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
@@ -370,11 +389,26 @@ const LiveResults=(()=>{
     group.sort((a,b)=>(b.value??-1)-(a.value??-1)||a.roll.localeCompare(b.roll))
     return Leaderboard.rankClass(group,row=>row.value)
   }
+  function rankChanges(data,term){
+    const semester=term<0?data.terms:term+1
+    if(semester<2)return null
+    if(data.changes?.semester===semester)return data.changes
+    // Rank the complete class once per period. History IDs keep conflicting
+    // records separate even when the gazette uses the same roll number.
+    function positions(index){
+      const rows=index===term?data.ranked:rankHistory(data.rows,index)
+      return new Map(rows.map(({historyId,branchRank,classRank})=>[historyId,{branchRank,classRank}]))
+    }
+    return {semester,current:positions(semester-1),previous:positions(semester-2)}
+  }
   function hint(){
     if(!source)return
     if(bundle?.full){
       const by=selectedTerm<0?'calculated CGPA':'semester '+(selectedTerm+1)+' SGPA'
-      byId('liveHint').textContent='NSUT gazettes · Ranked by '+by+' · Select a student for all '+bundle.terms+' semesters.'
+      const semester=selectedTerm<0?bundle.terms:selectedTerm+1
+      byId('liveHint').textContent='NSUT gazettes · Ranked by '+by+(semester>1?
+        ' · Arrows show SGPA rank changes from Sem '+(semester-1)+' to Sem '+semester+'.':
+        ' · No earlier semester to compare.')
       return
     }
     byId('liveHint').textContent=(source.combined?'BT and BS share a list. ':'')+
@@ -428,6 +462,7 @@ const LiveResults=(()=>{
     if(bundle.full&&bundle.rankedTerm!==selectedTerm){
       bundle.ranked=rankHistory(bundle.rows,selectedTerm)
       bundle.rankedTerm=selectedTerm
+      bundle.changes=rankChanges(bundle,selectedTerm)
     }
     state.rows=bundle.full||bundle.semester?Leaderboard.rankedView(bundle.ranked??bundle.rows,source.code):
       source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows

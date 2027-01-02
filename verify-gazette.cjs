@@ -15,7 +15,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const path=new URL(r.request().url()).pathname.split('/').at(-1)||'index.html'
       return r.fulfill({path:path==='stats.js'?'dist/stats.js':path})
     })
-    await p.goto(base+'?v=rank-changes',{waitUntil:'domcontentloaded'})
+    await p.goto(base+'?v=table-changes',{waitUntil:'domcontentloaded'})
     await p.waitForSelector('tr[data-branch]')
     assert.equal(await p.inputValue('#term'),'-1')
     await p.locator('tr[data-branch] a').first().click()
@@ -41,7 +41,14 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
         const metrics=[...document.querySelectorAll('#metrics b')]
         const semesters=[...document.querySelectorAll('#progress>div:not(.chartKey)')]
         const ranks=term===-1?metrics.slice(1):[...semesters[term].querySelectorAll('strong')]
-        return ranks.length===2&&ranks.every((rank,i)=>rank.textContent===row.cells[i].textContent)&&
+        const current=semesters.at(term)
+        const sameChanges=Array.from(current.querySelectorAll('.semesterRank')).every((cell,i)=>{
+          const badge=cell.querySelector('.rankChange')
+          const tableBadge=row.cells[i].querySelector('.rankChange')
+          return badge?.title===tableBadge?.title&&badge?.textContent===tableBadge?.textContent&&
+            badge?.className===tableBadge?.className
+        })
+        return sameChanges&&ranks.length===2&&ranks.every((rank,i)=>rank.textContent===row.cells[i].firstChild.textContent)&&
           metrics[0].textContent===row.cells[4].firstChild.textContent&&
           semesters.every((result,i)=>{
             const graded=Number.isFinite(parseFloat(row.cells[7+i].textContent))
@@ -84,12 +91,18 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const timing=await p.evaluate(async()=>{
         const table=document.getElementById('liveTable')
         const cells=table.tHead.rows[0].cells
-        if(cells[0].textContent!=='Branch rank'||cells[1].textContent!=='Class rank')throw Error('Missing rank headers')
-        const pair=row=>[row.cells[0].textContent,row.cells[1].textContent].join('/')
+        if(cells[0].firstChild.textContent!=='Branch rank'||cells[1].firstChild.textContent!=='Class rank')throw Error('Missing rank headers')
+        const pair=row=>[row.cells[0].firstChild.textContent,row.cells[1].firstChild.textContent].join('/')
+        const withChanges=row=>[row.cells[0].textContent,row.cells[1].textContent].join('/')
         const id=row=>[row.cells[3].textContent,row.cells[2].querySelector('button').firstChild.textContent,row.cells[4].textContent,row.cells[5].textContent].join('/')
         const ranks=new Map()
         const classFirst=new Map()
         const term=Number(document.getElementById('term').value)
+        const semester=term<0?cohorts[document.getElementById('year').value].terms:term+1
+        for(const cell of [cells[0],cells[1]]){
+          const period=cell.querySelector('.rankPeriod')?.textContent
+          if(period!==(semester>1?'S'+(semester-1)+' → S'+semester:undefined))throw Error('Wrong comparison period')
+        }
         const seen=new Map()
         let position=0
         for(const row of table.tBodies[0].rows){
@@ -104,7 +117,9 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
             if(!classFirst.has(score))classFirst.set(score,position)
             if(pair(row)!=='#'+branch.first.get(score)+'/#'+classFirst.get(score))throw Error('Incorrect class or branch position')
           }else if(pair(row)!=='—/—')throw Error('Unscored row has ranks')
-          ranks.set(id(row),pair(row))
+          const comparable=semester>1&&[semester+5,semester+6].every(i=>Number.isFinite(parseFloat(row.cells[i].textContent)))
+          if(row.querySelectorAll('.rankChange').length!==(comparable?2:0))throw Error('Incorrect rank change coverage')
+          ranks.set(id(row),withChanges(row))
         }
         const started=performance.now()
         const branches=results[document.getElementById('year').value].at(Number(document.getElementById('term').value)).slice(1)
@@ -115,7 +130,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
           })
           const n=cohorts[document.getElementById('year').value].terms
           if(table.tBodies[0].rows.length<count)throw Error('Incomplete branch')
-          if(![...table.tBodies[0].rows].every(row=>ranks.get(id(row))===pair(row)))throw Error('Rank changed in branch view')
+          if(![...table.tBodies[0].rows].every(row=>ranks.get(id(row))===withChanges(row)))throw Error('Rank changed in branch view')
           if(!table.classList.contains('allTerms')||table.tHead.rows[0].cells.length!==7+n||
              ![...table.tBodies[0].rows].every(row=>row.cells.length===7+n))throw Error('Semester columns missing')
         }
@@ -135,6 +150,8 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
         return dialog.scrollWidth<=dialog.clientWidth+1&&[...dialog.querySelectorAll('#metrics b,#progress strong,.semesterRank,.rankChange')].every(el=>el.offsetWidth>0&&el.scrollWidth<=el.clientWidth+1)
       }),'Mobile profile ranks must fit the dialog')
       await p.locator('#closeProfile').click()
+      const changes=await p.locator('#liveRows .rankChange').count()
+      assert.equal(await p.locator('#liveRows .rankChange:visible').count(),changes)
       assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')
       assert.equal(await p.locator('#liveRows tr:first-child td').count(),7+n)
       assert.equal(await p.locator('#liveRows tr:first-child td:last-child').isVisible(),true)
@@ -145,6 +162,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await p.setViewportSize({width:1280,height:860})
       await p.locator('#allTerms').click()
+      assert.equal(await p.locator('#liveRows .rankChange:visible').count(),changes)
       assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(-n+2):visible').count(),2)
       assert.equal(await p.locator('#liveRows tr:first-child td').count(),7)
       assert.equal(fetches.length,before)
