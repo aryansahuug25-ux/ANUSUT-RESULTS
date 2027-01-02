@@ -345,7 +345,7 @@ td,th{padding:12px 3px;font-size:12px}.ranking td,.ranking th{padding:12px 8px}
 #liveTable.allTerms tbody tr:hover>:nth-child(2){background:var(--hover)}
 #liveTable.allTerms tr>:nth-child(n+7){min-width:67px}
 #liveTable.allTerms tr>:nth-child(4){color:var(--teal);font-weight:700}
-#liveTable.allTerms.filtered tr>:last-child{display:table-cell}
+#liveTable.allTerms tr>:nth-child(n+7),#liveTable.allTerms.filtered tr>:last-child{display:table-cell}
 @media(max-width:640px){
  #liveTable.allTerms tr>:nth-child(2){min-width:124px;max-width:145px}
  #liveTable.allTerms tr>:is(th,td){padding:12px 7px}
