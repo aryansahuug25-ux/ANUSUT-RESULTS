@@ -41,8 +41,11 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const elapsed=Date.now()-start
       const valid=await p.evaluate(total=>{
         const parent=document.getElementById('liveRows')
-        return !document.querySelector('#liveTable.officialRows')&&document.getElementById('liveHint').textContent.includes('NSUT gazettes')&&parent.rows.length===total&&
-          [...parent.rows].every(tr=>tr.cells[1].querySelector('button').textContent.length>1&&
+        const terms=cohorts[document.getElementById('year').value].terms
+        return document.getElementById('allTerms').getAttribute('aria-pressed')==='true'&&
+          document.querySelectorAll('#liveTable.allTerms th:nth-child(n+7)').length===terms&&
+          !document.querySelector('#liveTable.officialRows')&&document.getElementById('liveHint').textContent.includes('NSUT gazettes')&&parent.rows.length===total&&
+          [...parent.rows].every(tr=>tr.cells.length===6+terms&&tr.cells[1].querySelector('button').textContent.length>1&&
           /^20\d\dU[A-Z]{2}\d{3,6}$/.test(tr.cells[2].textContent)&&tr.cells[4].textContent&&tr.cells[3].textContent)
       },total)
       console.log(id,total,'rows, class ms',elapsed,'verified',valid,'response',fetches.at(-1))

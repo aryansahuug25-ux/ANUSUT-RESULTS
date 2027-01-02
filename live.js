@@ -629,7 +629,7 @@ const LiveResults=(()=>{
     }
     // A compact choice lasts for this view, including searches and term changes.
     if(config&&(source?.year!==config.year||source?.code!==config.code||source?.label!==config.label)){
-      byId('allTerms').setAttribute('aria-pressed',String(!!config.code))
+      byId('allTerms').setAttribute('aria-pressed','true')
       viewport.scrollLeft=0
     }
     source=config
