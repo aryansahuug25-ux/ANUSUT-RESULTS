@@ -9,6 +9,7 @@ const LiveResults=(()=>{
   const viewport=byId('liveViewport')
   let source=null, selectedTerm=-1, search='', list=null
   const grade=(value,places=2)=>value==null?'—':value.toFixed(places)
+  const rankText=value=>value==null?'—':'#'+value
   const number=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v)
   const score=v=>{
     const x=number(v)
@@ -179,10 +180,9 @@ const LiveResults=(()=>{
     byId('liveTable').classList.toggle('allTerms',!!expanded)
     byId('allTerms').textContent=expanded?'Compact view':'All semesters'
     byId('sgpaLabel').textContent=latest?'Latest SGPA':'Sem '+(selectedTerm+1)+' SGPA'
-    byId('rankLabel').textContent=search?'Match':'Rank'
-    byId('liveTable').classList.toggle('filtered',!!search)
+    byId('liveTable').classList.toggle('branchView',!!source.code)
     const headings=byId('liveTable').tHead.rows[0]
-    while(headings.cells.length>6)headings.deleteCell(-1)
+    while(headings.cells.length>7)headings.deleteCell(-1)
     if(expanded)for(let i=1;i<=termCount;i++)headings.append(node('th','Sem '+i))
     const fragment=document.createDocumentFragment()
     for(const student of entries){
@@ -200,11 +200,11 @@ const LiveResults=(()=>{
       const semester=latest?(student.full?student.marks.findLastIndex(x=>x!==null)+1:Math.max(0,...student.semesters.keys())):selectedTerm+1
       const sgpa=node('td',grade(student.semesters.get(semester)))
       if(latest&&semester)sgpa.append(node('small','S'+semester))
-      const percentile=search||student.percentile==null?'—':student.percentile.toFixed(1)+'%'
-      const rank=search?'·':student.rank==null?'—':'#'+student.rank
+      const percentile=student.percentile==null?'—':student.percentile.toFixed(1)+'%'
       const cg=node('td',grade(student.cgpa,student.full?2:3))
       if(student.full&&student.cgpa!=null&&student.graded<student.marks.length)cg.append(node('small','Partial'))
-      tr.append(node('td',rank),nameCell,node('td',student.roll),cg,sgpa,node('td',percentile))
+      tr.append(node('td',rankText(student.branchRank)),node('td',rankText(student.classRank)),
+        nameCell,node('td',student.roll),cg,sgpa,node('td',percentile))
       if(expanded)for(let i=0;i<termCount;i++){
         const value=student.full?student.marks[i]:student.semesters.get(i+1)
         tr.append(node('td',value==='-'?'Held':grade(value)))
@@ -274,17 +274,6 @@ const LiveResults=(()=>{
     for(const row of rows)row.duplicate=seen.get(row.roll)>1
     return rows.sort((a,b)=>(b.semesters.get(semester)??-1)-(a.semesters.get(semester)??-1)||a.roll.localeCompare(b.roll))
   }
-  function rankGazette(data,code,semester){
-    const group=code?data.filter(r=>r.code===code):data
-    const total=group.reduce((n,row)=>n+(row.semesters.get(semester)!=null),0)
-    let previous, rank
-    return group.map((student,i)=>{
-      const sgpa=student.semesters.get(semester)
-      if(sgpa==null)return {...student,rank:null,percentile:null}
-      if(sgpa!==previous){rank=i+1;previous=sgpa}
-      return {...student,rank,percentile:100*(total-rank+1)/total}
-    })
-  }
   function preloadGazette(year,semester,report){
     const controller=new AbortController()
     const task={controller,semester,year}
@@ -296,7 +285,7 @@ const LiveResults=(()=>{
       if(!response.ok)throw Error('Unavailable')
       return response.text()
     }).then(text=>{
-      if(bundle===task)task.rows=gazetteRows(text,year,semester,report)
+      if(bundle===task)task.rows=Leaderboard.rankClass(gazetteRows(text,year,semester,report),r=>r.semesters.get(semester))
     }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
   }
   function cohortInfo(year){
@@ -332,10 +321,9 @@ const LiveResults=(()=>{
     }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
   }
 
-  function rankHistory(rows,code,term){
+  function rankHistory(rows,term){
     const group=[]
     for(const student of rows){
-      if(code&&student.code!==code)continue
       if(term!==-1&&student.marks[term]==null)continue
       const value=term===-1?student.cgpa:student.semesters.get(term+1)
       const duplicate=term>=0&&!!(student.repeats&(1<<term))
@@ -343,16 +331,7 @@ const LiveResults=(()=>{
       if(duplicate)group.push({...student,value,duplicate})
     }
     group.sort((a,b)=>(b.value??-1)-(a.value??-1)||a.roll.localeCompare(b.roll))
-    const total=group.reduce((n,r)=>n+(r.value!=null),0)
-    let last,rank
-    for(let i=0;i<group.length;i++){
-      const row=group[i]
-      if(row.value==null){row.rank=row.percentile=null;continue}
-      if(row.value!==last){last=row.value;rank=i+1}
-      row.rank=rank
-      row.percentile=100*(total-rank+1)/total
-    }
-    return group
+    return Leaderboard.rankClass(group,row=>row.value)
   }
   function hint(){
     if(!source)return
@@ -382,7 +361,7 @@ const LiveResults=(()=>{
     }).then(result=>{
       if(bundle!==task)return
       if(result.year!==year||!Array.isArray(result.data)||!result.data.length)throw new Error('Class mismatch')
-      task.rows=result.data.map(row=>normalize(row,config))
+      task.rows=Leaderboard.providerClass(result.data.map(row=>normalize(row,config)))
     }).catch(()=>{task.failed=true}).finally(()=>clearTimeout(timeout))
   }
   function showPublished(state){
@@ -409,8 +388,12 @@ const LiveResults=(()=>{
       notice('Could not load the class snapshot. Please retry.',true)
       return
     }
-    state.rows=bundle.full?rankHistory(bundle.rows,source.code,selectedTerm):
-      bundle.semester?rankGazette(bundle.rows,source.code,bundle.semester):source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows
+    if(bundle.full&&bundle.rankedTerm!==selectedTerm){
+      bundle.ranked=rankHistory(bundle.rows,selectedTerm)
+      bundle.rankedTerm=selectedTerm
+    }
+    state.rows=bundle.full||bundle.semester?Leaderboard.rankedView(bundle.ranked??bundle.rows,source.code):
+      source.code?Leaderboard.branchRows(bundle.rows,source.code):bundle.rows
     state.complete=true
     viewport.removeAttribute('aria-busy')
     render(true)
@@ -535,6 +518,9 @@ const LiveResults=(()=>{
     }
     if(state.received===state.total&&state.pages.size===state.pageCount){
       state.rows=Array.from({length:state.pageCount},(_,i)=>state.pages.get(i+1)).flat()
+      // A branch-only response cannot establish a student's class position.
+      if(!state.query)state.rows=source.code?state.rows.map(row=>({...row,branchRank:row.rank})):
+        Leaderboard.providerClass(state.rows)
       state.pages.clear()
       state.complete=true
       remember(state)

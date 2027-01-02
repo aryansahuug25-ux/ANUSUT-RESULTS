@@ -21,16 +21,44 @@ const Leaderboard = (() => {
   function branches(year,code,rows){
     return rows.slice(1).map(row=>row[0]).filter(branch=>filters(year,branch)?.code===code)
   }
-  // The class is already ordered by CGPA. Preserve the provider's ties, but
-  // count only classmates in this branch for its rank and filtered percentile.
-  function branchRows(rows,code){
-    const group=rows.filter(row=>row.code===code)
-    let rank=0
-    return group.map((row,i)=>{
-      if(row.rank==null)return {...row,percentile:null}
-      if(!i||row.rank!==group[i-1].rank)rank=i+1
-      return {...row,rank,percentile:Math.round(100*(group.length-rank)/group.length)}
+  // Walk a sorted class once, tracking ties independently in each branch.
+  // Keep the full-class positions before applying a branch or name filter.
+  function rankClass(rows,valueOf){
+    const branches=new Map()
+    const whole={count:0}
+    function position(group,value){
+      if(value==null)return null
+      group.count++
+      if(group.last!==value){
+        group.last=value
+        group.rank=group.count
+      }
+      return group.rank
+    }
+    return rows.map(row=>{
+      if(!branches.has(row.code))branches.set(row.code,{count:0})
+      const value=valueOf(row)
+      return {...row,branchRank:position(branches.get(row.code),value),classRank:position(whole,value)}
     })
   }
-  return {filters,branches,branchRows}
+  function rankedView(rows,code){
+    const group=code?rows.filter(row=>row.code===code):rows
+    const total=group.reduce((n,row)=>n+(row.classRank!=null),0)
+    return group.map(row=>{
+      const rank=code?row.branchRank:row.classRank
+      return {...row,rank,percentile:rank==null?null:100*(total-rank+1)/total}
+    })
+  }
+  // Snapshot and paginated fallback sources already provide CGPA positions.
+  function providerClass(rows){
+    return rankClass(rows,row=>row.rank).map(row=>({...row,classRank:row.rank}))
+  }
+  function branchRows(rows,code){
+    const group=rows.filter(row=>row.code===code)
+    return group.map(row=>{
+      const rank=row.branchRank
+      return {...row,rank,percentile:rank==null?null:Math.round(100*(group.length-rank)/group.length)}
+    })
+  }
+  return {filters,branches,rankClass,rankedView,providerClass,branchRows}
 })()

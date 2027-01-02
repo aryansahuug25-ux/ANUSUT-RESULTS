@@ -15,7 +15,7 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       const path=new URL(r.request().url()).pathname.split('/').at(-1)||'index.html'
       return r.fulfill({path:path==='stats.js'?'dist/stats.js':path})
     })
-    await p.goto(base,{waitUntil:'domcontentloaded'})
+    await p.goto(base+'?v=dual-ranks',{waitUntil:'domcontentloaded'})
     await p.waitForSelector('tr[data-branch]')
     assert.equal(await p.inputValue('#term'),'-1')
     await p.locator('tr[data-branch] a').first().click()
@@ -43,15 +43,39 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
         const parent=document.getElementById('liveRows')
         const terms=cohorts[document.getElementById('year').value].terms
         return document.getElementById('allTerms').getAttribute('aria-pressed')==='true'&&
-          document.querySelectorAll('#liveTable.allTerms th:nth-child(n+7)').length===terms&&
+          document.querySelectorAll('#liveTable.allTerms th:nth-child(n+8)').length===terms&&
           !document.querySelector('#liveTable.officialRows')&&document.getElementById('liveHint').textContent.includes('NSUT gazettes')&&parent.rows.length===total&&
-          [...parent.rows].every(tr=>tr.cells.length===6+terms&&tr.cells[1].querySelector('button').textContent.length>1&&
-          /^20\d\dU[A-Z]{2}\d{3,6}$/.test(tr.cells[2].textContent)&&tr.cells[4].textContent&&tr.cells[3].textContent)
+          [...parent.rows].every(tr=>tr.cells.length===7+terms&&tr.cells[2].querySelector('button').textContent.length>1&&
+          /^20\d\dU[A-Z]{2}\d{3,6}$/.test(tr.cells[3].textContent)&&tr.cells[5].textContent&&tr.cells[4].textContent)
       },total)
       console.log(id,total,'rows, class ms',elapsed,'verified',valid,'response',fetches.at(-1))
       assert(valid)
       const before=fetches.length
       const timing=await p.evaluate(async()=>{
+        const table=document.getElementById('liveTable')
+        const cells=table.tHead.rows[0].cells
+        if(cells[0].textContent!=='Branch rank'||cells[1].textContent!=='Class rank')throw Error('Missing rank headers')
+        const pair=row=>[row.cells[0].textContent,row.cells[1].textContent].join('/')
+        const id=row=>[row.cells[3].textContent,row.cells[2].querySelector('button').firstChild.textContent,row.cells[4].textContent,row.cells[5].textContent].join('/')
+        const ranks=new Map()
+        const classFirst=new Map()
+        const term=Number(document.getElementById('term').value)
+        const seen=new Map()
+        let position=0
+        for(const row of table.tBodies[0].rows){
+          const score=parseFloat(row.cells[term===-1?4:5].textContent)
+          const code=row.cells[3].textContent.slice(4,7)
+          const branch=seen.get(code)||{count:0,first:new Map()}
+          seen.set(code,branch)
+          if(Number.isFinite(score)){
+            position++
+            branch.count++
+            if(!branch.first.has(score))branch.first.set(score,branch.count)
+            if(!classFirst.has(score))classFirst.set(score,position)
+            if(pair(row)!=='#'+branch.first.get(score)+'/#'+classFirst.get(score))throw Error('Incorrect class or branch position')
+          }else if(pair(row)!=='—/—')throw Error('Unscored row has ranks')
+          ranks.set(id(row),pair(row))
+        }
         const started=performance.now()
         const branches=results[document.getElementById('year').value].at(Number(document.getElementById('term').value)).slice(1)
         for(const [code,count] of branches){
@@ -59,11 +83,11 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
             window.addEventListener('hashchange',done,{once:true})
             location.hash=location.hash.split('/').slice(0,2).join('/')+'/'+code
           })
-          const table=document.getElementById('liveTable')
           const n=cohorts[document.getElementById('year').value].terms
           if(table.tBodies[0].rows.length<count)throw Error('Incomplete branch')
-          if(!table.classList.contains('allTerms')||table.tHead.rows[0].cells.length!==6+n||
-             ![...table.tBodies[0].rows].every(row=>row.cells.length===6+n))throw Error('Semester columns missing')
+          if(![...table.tBodies[0].rows].every(row=>ranks.get(id(row))===pair(row)))throw Error('Rank changed in branch view')
+          if(!table.classList.contains('allTerms')||table.tHead.rows[0].cells.length!==7+n||
+             ![...table.tBodies[0].rows].every(row=>row.cells.length===7+n))throw Error('Semester columns missing')
         }
         return [branches.length,Math.round((performance.now()-started)/branches.length)]
       })
@@ -77,19 +101,22 @@ const base='https://aryansahuug25-ux.github.io/ANUSUT-RESULTS/'
       assert(await p.locator('#metrics').innerText().then(text=>/cgpa/i.test(text)))
       await p.locator('#closeProfile').click()
       assert.equal(await p.locator('#allTerms').getAttribute('aria-pressed'),'true')
-      assert.equal(await p.locator('#liveRows tr:first-child td').count(),6+n)
+      assert.equal(await p.locator('#liveRows tr:first-child td').count(),7+n)
       assert.equal(await p.locator('#liveRows tr:first-child td:last-child').isVisible(),true)
       await p.setViewportSize({width:375,height:812})
-      assert.equal(await p.locator('#liveTable th:nth-child(n+7):visible').count(),n)
-      assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(n+7):visible').count(),n)
+      assert.equal(await p.locator('#liveTable th:nth-child(-n+2):visible').count(),2)
+      assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(-n+2):visible').count(),2)
+      assert.equal(await p.locator('#liveTable th:nth-child(n+8):visible').count(),n)
+      assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(n+8):visible').count(),n)
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await p.setViewportSize({width:1280,height:860})
       await p.locator('#allTerms').click()
-      assert.equal(await p.locator('#liveRows tr:first-child td').count(),6)
+      assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(-n+2):visible').count(),2)
+      assert.equal(await p.locator('#liveRows tr:first-child td').count(),7)
       assert.equal(fetches.length,before)
       assert.deepEqual(errors,[])
     }
     assert.equal(fetches.length,4)
     console.log('Verified all selected editions with one history request per class.')
   }finally{await browser.close()}
-})().catch(e=>{console.error(e.name,e.message.split('\n')[0].slice(0,90));process.exitCode=1})
+})().catch(e=>{console.error(e.name,e.message.split('\n')[0].slice(0,90),e.stack.match(/verify-gazette\.cjs:\d+/)?.[0]);process.exitCode=1})

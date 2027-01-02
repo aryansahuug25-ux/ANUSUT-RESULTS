@@ -61,8 +61,8 @@ const base=process.argv[2]||'http://localhost:9044/'
    assert.equal(await p.locator('#liveViewport').evaluate(v=>v.scrollTop),0)
    const count=await p.locator('#liveRows tr').evaluateAll(rows=>rows.filter(row=>{
      const cells=Array.from(row.cells,c=>c.textContent.trim())
-     return !!row.querySelector('button')?.textContent.trim()&&cells[2]?.includes('UCE')&&
-       /\d/.test(cells[3])&&/\d/.test(cells[4])
+     return !!row.querySelector('button')?.textContent.trim()&&cells[3]?.includes('UCE')&&
+       /\d/.test(cells[4])&&/\d/.test(cells[5])
    }).length)
    assert.equal(count,total,'Every student should have a name, roll number and grades before scrolling')
    console.log('Verified all',total,'live CE results before scrolling. First click to layout in ms',await p.evaluate(()=>window.renderMs))
@@ -80,7 +80,7 @@ const base=process.argv[2]||'http://localhost:9044/'
    await p.locator('#liveRows button').last().click()
    assert(await p.locator('#profile').isVisible())
    assert(await p.locator('#progress i').count()>=1)
-   const identifier=await p.locator('#liveRows tr:last-child td:nth-child(3)').textContent()
+   const identifier=await p.locator('#liveRows tr:last-child td:nth-child(4)').textContent()
    await p.click('#closeProfile')
    assert.equal(requests.length,pageCount)
    await p.click('#back')

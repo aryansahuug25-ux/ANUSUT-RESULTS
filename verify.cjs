@@ -58,10 +58,10 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     const checkAll=async expected=>{
       const count=await p.locator('#liveRows tr').evaluateAll(rows=>rows.filter((row,i)=>{
         const cells=row.cells
-        return row.dataset.loaded==='true'&&cells.length===6+results[year.value].length-1&&
-          cells[0].textContent==='#'+(i+1)&&!!cells[1].querySelector('button')?.textContent.trim()&&
-          !!cells[2].textContent.trim()&&/^\d+\.\d{3}$/.test(cells[3].textContent)&&
-          /^\d+\.\d{2}/.test(cells[4].textContent)&&cells[5].textContent.endsWith('%')
+        return row.dataset.loaded==='true'&&cells.length===7+results[year.value].length-1&&
+          cells[row.closest('.branchView')?0:1].textContent==='#'+(i+1)&&!!cells[2].querySelector('button')?.textContent.trim()&&
+          !!cells[3].textContent.trim()&&/^\d+\.\d{3}$/.test(cells[4].textContent)&&
+          /^\d+\.\d{2}/.test(cells[5].textContent)&&cells[6].textContent.endsWith('%')
       }).length)
       assert.equal(count,expected)
       assert.equal(await p.locator('#liveRows tr').count(),expected)
@@ -117,7 +117,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('[data-branch="CSAI"] a')
     await p.waitForSelector('#liveRows button')
     await checkAll(87)
-    assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(6)').textContent(),'99.0%')
+    assert.equal(await p.locator('#liveRows tr:first-child td:nth-child(7)').textContent(),'99.0%')
     await p.evaluate(()=>{
       document.getElementById('source').addEventListener('click',()=>{
         const table=document.getElementById('liveRows')
@@ -226,7 +226,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.click('tr[data-branch="EE"] a')
     await p.waitForSelector('#liveRows button')
     assert.equal(await p.innerText('h1'),'EE results')
-    await p.waitForFunction(()=>document.querySelector('#liveRows tr td:nth-child(3)')?.innerText.includes('UEE'))
+    await p.waitForFunction(()=>document.querySelector('#liveRows tr td:nth-child(4)')?.innerText.includes('UEE'))
     let finish
     const gate=new Promise(resolve=>{finish=resolve})
     await p.route('**/api/nsut/filter?**branch=UCM**',async r=>{
@@ -237,7 +237,7 @@ const local=require('url').pathToFileURL(require('path').resolve('index.html')).
     await p.goto((process.argv[2]||local)+'#2029/cgpa/MAC')
     await requested
     await p.goto((process.argv[2]||local)+'#2029/cgpa/CSAI')
-    await p.waitForFunction(()=>document.querySelector('#liveRows tr td:nth-child(3)')?.innerText.includes('UCA'))
+    await p.waitForFunction(()=>document.querySelector('#liveRows tr td:nth-child(4)')?.innerText.includes('UCA'))
     finish()
     await p.waitForTimeout(150)
     assert((await p.innerText('#liveRows')).includes('UCA'))

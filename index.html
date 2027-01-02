@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://api.resulthubnsut.com/api/nsut/filter https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site/api/gazette/ https://nsut-pulse-gazette-aryan.sappylapel128.chatgpt.site/api/history/; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
   <title>NSUT Pulse · Results dashboard</title>
-  <link rel="stylesheet" href="style.css?v=cgpa2">
+  <link rel="stylesheet" href="style.css?v=dual-ranks">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%22.7%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23ac96ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236955ec%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2212%22%20fill%3D%22url(%23a)%22%2F%3E%0A%3Cpath%20stroke%3D%22%23fff%22%20stroke-width%3D%222.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%20d%3D%22M5.5%2021h6.2l4.5-13.2%207.2%2024.4L28.3%2017l2%204h4.2%22%2F%3E%0A%3C%2Fsvg%3E">
   <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="dusk.svg" as="image">
@@ -85,7 +85,7 @@
       </div>
       <div id="liveViewport" class="tableScroll" role="region" aria-labelledby="liveTitle" tabindex="0">
         <table id="liveTable" aria-labelledby="liveTitle" hidden>
-          <thead><tr><th id="rankLabel">Rank</th><th>Student</th><th>Roll number</th><th>CGPA</th><th id="sgpaLabel">SGPA</th><th>Percentile</th></tr></thead>
+          <thead><tr><th scope="col">Branch rank</th><th scope="col">Class rank</th><th>Student</th><th>Roll number</th><th>CGPA</th><th id="sgpaLabel">SGPA</th><th>Percentile</th></tr></thead>
           <tbody id="liveRows"></tbody>
         </table>
       </div>
@@ -126,7 +126,7 @@
         <summary>How are scores and ranks calculated?</summary>
         <p>NSUT Pulse reads regular B.Tech semester results from the university gazettes. Calculated CGPA divides the sum of credit points by the sum of registered credits across available graded terms. Partial means one or more terms were missing or ungraded. A repeated grade counts once. Revaluation, backlogs and final degree credit selection may change your official CGPA. Check your university marksheet for the official value.</p>
         <p>Private mode uses the selected file for that class. The median is the middle score, averaging the two middle scores for even groups. Bars on the comparison table connect the low and high scores. A dot marks the median.</p>
-        <p>Each ranking uses the selected semester’s SGPA or the calculated CGPA. Equal scores share a rank. The next rank counts everyone above it. Percentile shows the share of students with the same or a lower score. The final chart interval includes 10.</p>
+        <p>Branch rank compares students in the same branch. Class rank covers all branches in the graduating year. Both use the selected semester’s SGPA or the calculated CGPA. Equal scores share a rank. The next rank counts everyone above it. Percentile shows the share of students with the same or a lower score. The final chart interval includes 10.</p>
         <p>Missing, withheld and malformed scores are excluded, as are records with no numeric semester grades. Reported zeros count. Summary cards round to two decimals. Grades are grouped independently for each result type. This independent dashboard is for reference only.</p>
       </details>
     </section>
@@ -185,8 +185,8 @@
   <script src="stats.js?v=cgpa2"></script>
   <script src="roster.js"></script>
   <script src="storage.js"></script>
-  <script src="leaderboard.js?v=fast-list"></script>
-  <script src="live.js?v=class-terms"></script>
+  <script src="leaderboard.js?v=dual-ranks"></script>
+  <script src="live.js?v=dual-ranks"></script>
   <script src="app.js?v=cgpa2"></script>
 </body>
 </html>
